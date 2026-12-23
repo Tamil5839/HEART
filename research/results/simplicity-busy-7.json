@@ -1,0 +1,103 @@
+{
+ "trips": 240,
+ "speeds": "busy",
+ "seed": 7,
+ "prices": [
+  0,
+  20,
+  40,
+  60,
+  90,
+  120,
+  240
+ ],
+ "fastest": {
+  "km": 9.846508856387096,
+  "min": 28.927007704686666,
+  "kmh": 20.142029593602828,
+  "junctions": 68,
+  "things": 9,
+  "meanThings": 9.4125,
+  "fits5": 0.1625
+ },
+ "budgets": [
+  {
+   "cap": 0.02,
+   "median": 8,
+   "mean": 8.5,
+   "removed": 0.097,
+   "extraMinMedian": 0,
+   "extraMinMean": 0.13,
+   "extraKmMedian": 0,
+   "extraKmMean": 0.08,
+   "fits5": 0.183,
+   "fits4": 0.117,
+   "halved": 0.008
+  },
+  {
+   "cap": 0.05,
+   "median": 7,
+   "mean": 7.75,
+   "removed": 0.177,
+   "extraMinMedian": 0.27,
+   "extraMinMean": 0.45,
+   "extraKmMedian": 0,
+   "extraKmMean": 0.19,
+   "fits5": 0.242,
+   "fits4": 0.146,
+   "halved": 0.037
+  },
+  {
+   "cap": 0.1,
+   "median": 7,
+   "mean": 7.21,
+   "removed": 0.234,
+   "extraMinMedian": 0.64,
+   "extraMinMean": 0.92,
+   "extraKmMedian": 0.12,
+   "extraKmMean": 0.34,
+   "fits5": 0.283,
+   "fits4": 0.175,
+   "halved": 0.083
+  },
+  {
+   "cap": 0.15,
+   "median": 7,
+   "mean": 6.8,
+   "removed": 0.278,
+   "extraMinMedian": 0.96,
+   "extraMinMean": 1.46,
+   "extraKmMedian": 0.21,
+   "extraKmMean": 0.47,
+   "fits5": 0.321,
+   "fits4": 0.2,
+   "halved": 0.117
+  },
+  {
+   "cap": 0.2,
+   "median": 6,
+   "mean": 6.55,
+   "removed": 0.304,
+   "extraMinMedian": 1.3,
+   "extraMinMean": 1.86,
+   "extraKmMedian": 0.29,
+   "extraKmMean": 0.56,
+   "fits5": 0.333,
+   "fits4": 0.208,
+   "halved": 0.129
+  },
+  {
+   "cap": 0.3,
+   "median": 6,
+   "mean": 6.38,
+   "removed": 0.323,
+   "extraMinMedian": 1.43,
+   "extraMinMean": 2.32,
+   "extraKmMedian": 0.36,
+   "extraKmMean": 0.7,
+   "fits5": 0.358,
+   "fits4": 0.212,
+   "halved": 0.167
+  }
+ ]
+}

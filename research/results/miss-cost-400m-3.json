@@ -1,0 +1,17 @@
+{
+ "trips": 100,
+ "turns": 721,
+ "drift": 400,
+ "minutesLost": {
+  "p10": 0.04253142599496489,
+  "median": 2.8917442515726806,
+  "mean": 3.1597126226333723,
+  "p90": 5.861200497046116,
+  "max": 24.524277861712164
+ },
+ "forgivingShare": 0.20665742024965325,
+ "costlyShare": 0.3106796116504854,
+ "worstTurnShareOfRisk": 0.30358305495307913,
+ "worstTwoShareOfRisk": 0.5215648182832616,
+ "turnsPerTrip": 7
+}
