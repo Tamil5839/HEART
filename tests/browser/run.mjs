@@ -144,6 +144,9 @@ const tests = {
       await p.goto('about:blank'); await p.goto(`${o.url}/${href.replace('./', QUICK)}`); await ready(p); assert.equal(await text(p, '.sentence'), want); await p.click('#learn'); await ride(p); assert.doesNotMatch(await text(p, '.result'), /tomorrow|check/i); assert.match(await p.evaluate(() => app.memory.key), new RegExp(who.slice(0, 2)));
     }
   }],
+  'storage blocked: it still teaches, and says that nothing is kept': [PHONE, async (p, o) => {
+    await o.open(''); assert.equal(await p.locator('#no-save').count(), 0); await o.open(`blocked.html${QUICK}`); assert.match(await text(p, '#no-save'), /does not let the page save/); await p.click('#learn'); await ride(p); assert.match(await text(p, '.result'), /All 4 right/); await p.click('#done'); await ready(p); assert.match(await text(p, '.due'), /The check counts from/);
+  }],
   'one file: works from disk with the network off': [PHONE, async (p, o) => {
     await p.context().setOffline(true); await p.goto(`file://${join(dist, 'by-heart.html')}${QUICK}`); await ready(p); assert.equal(await text(p, '.sentence'), HERO); await p.click('#learn'); await ride(p); assert.match(await text(p, '.result'), /All 4 right/); assert.equal(await p.evaluate(() => document.getElementById('area-data')), null);
   }],

@@ -35,6 +35,7 @@ export class PlanScreen {
       this.list,
       h('div.act.stick', {}, this.go), h('div.act.links', {}, this.again, this.film),
       h('p.small', {}, 'Times use typical daytime speeds for each kind of road, not live traffic. Practise before you travel, never while you ride or drive.'),
+      ...(this.app.memory.lasts ? [] : [h('p.small', { id: 'no-save' }, h('b', {}, 'This browser does not let the page save. '), 'What you learn here is gone when you close it.')]),
     );
   }
 

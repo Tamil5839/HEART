@@ -92,8 +92,8 @@ export class Lesson {
     this.ink = stage.world.setPen(this.track.pts, 'ink', INK.ink, 0.38);
     this.ink.uTo.value = 0;
     if (mode === 'check') this.yellow.uAlpha.value = 0;
-    const t0 = performance.now();
-    this.timer = setInterval(() => { this.elapsed = ((performance.now() - t0) / 1000) * (stage.speed || 1); this.clock.textContent = `${Math.round(this.elapsed)} s`; }, 250);
+    let t0 = performance.now();
+    this.timer = setInterval(() => { const t = performance.now(); this.elapsed += ((t - t0) / 1000) * (stage.speed || 1); t0 = t; this.clock.textContent = `${Math.round(this.elapsed)} s`; }, 250);
     const s0 = this.spots[0]; // everything needed for the first picture
     const p = this.track.at(s0.from); stage.prepare(p[0], p[1], 330);
     stage.jump(stage.at(this.track, s0.from, { h: 3 }), p[2]);

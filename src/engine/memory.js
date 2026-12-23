@@ -14,8 +14,13 @@ export const GAPS = [0, 1 * DAY, 3 * DAY, 8 * DAY, 21 * DAY, 60 * DAY];
 // practice nearly everyone gets it right, and that proves nothing.
 export const COLD = 8 * HOUR;
 
+// Some browsers refuse storage, for example when all cookies are blocked.
+export function shelf() {
+  try { const s = globalThis.localStorage; s.setItem('by-heart-try', '1'); s.removeItem('by-heart-try'); return s; } catch { return null; }
+}
+
 export class Memory {
-  constructor(area, store = globalThis.localStorage, now = () => Date.now(), key = 'by-heart-1') {
+  constructor(area, store = shelf(), now = () => Date.now(), key = 'by-heart-1') {
     this.area = area; this.store = store; this.now = now; this.key = key;
     let d = null;
     try { d = JSON.parse(store?.getItem(key) || 'null'); } catch { d = null; }
@@ -23,6 +28,7 @@ export class Memory {
     this.#moveToThisMap(); this.#index(); this.#names();
   }
 
+  get lasts() { return Boolean(this.store); } // false: all is lost when the page closes
   save() { try { this.store?.setItem(this.key, JSON.stringify(this.data)); return true; } catch { return false; } }
   wipe() { this.data = blank(); this.save(); this.#index(); this.#names(); }
 

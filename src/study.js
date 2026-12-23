@@ -10,11 +10,12 @@ import { findRoute, snapBoth } from './engine/route.js';
 import { makeGuide, say } from './engine/guide.js';
 import { PEOPLE, TRIPS, chanceOfKeep, decide, score, streetView, testPoints, toCsv } from './engine/trial.js';
 import { MapView } from './ui/map.js';
+import { shelf } from './engine/memory.js';
 import { h, clear, kms } from './ui/dom.js';
 
 const KEY = 'by-heart-trial-1', SECONDS = 120, DAY = 864e5;
-const state = JSON.parse(localStorage.getItem(KEY) || '{}');
-const save = () => localStorage.setItem(KEY, JSON.stringify(state));
+const store = shelf(), state = JSON.parse(store?.getItem(KEY) || '{}');
+const save = () => store.setItem(KEY, JSON.stringify(state));
 const cell = (p, t) => (state[`${p}${t}`] ||= { answers: {} });
 const METHOD = { heart: 'By Heart lesson', map: 'Plain map' };
 
@@ -22,6 +23,7 @@ const kit = document.getElementById('kit');
 let area, trips;
 
 async function boot() {
+  if (!store) throw new Error('This browser does not let the page save, so the results would be lost. Allow storage or use another browser.');
   await Promise.all([400, 700].map((w) => document.fonts.load(`${w} 14px Kalam`))); // the canvas map needs them
   area = readArea(await inflate(new Uint8Array(await (await fetch('./area.bin.gz')).arrayBuffer())));
   trips = Object.fromEntries(Object.entries(TRIPS).map(([id, t]) => {

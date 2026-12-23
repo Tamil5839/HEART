@@ -23,8 +23,8 @@ section { display: none; }
 /* --- the ruled page */
 .paper {
   background:
-    linear-gradient(90deg, transparent calc(var(--left) - 7px), var(--margin) calc(var(--left) - 7px) calc(var(--left) - 5.6px), transparent calc(var(--left) - 5.6px)) local,
-    repeating-linear-gradient(transparent 0 calc(var(--r) - 1px), var(--rule) calc(var(--r) - 1px) var(--r)) local, var(--paper);
+    linear-gradient(var(--margin), var(--margin)) calc(var(--left) - 7px) 0 / 1.4px 100% no-repeat local,
+    linear-gradient(transparent calc(100% - 1px), var(--rule) 0) 0 0 / 100% var(--r) local, var(--paper); /* one small tile: Safari blurs a long repeating gradient */
   padding: 0 18px calc(var(--r) * 2) calc(var(--left) + 6px); overflow: auto; -webkit-overflow-scrolling: touch;
 }
 #plan-page, #city-page { position: fixed; z-index: 2; }
@@ -122,7 +122,7 @@ h1 { font: 700 30px/calc(var(--r) * 1) var(--hand); color: var(--ink); } h2 { fo
 @keyframes pop { from { scale: .5; opacity: 0; } }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 10px; } .chip { min-height: 46px; padding: 4px 16px 0; border: 1.6px solid var(--graphite); border-radius: 6px; background: #fff; font: 700 17px/22px var(--hand); } .chip.ok { background: var(--ink); color: #fff; border-color: var(--ink); } .chip.no { border-color: var(--red); color: var(--red); animation: shake .3s; } .chip.used { visibility: hidden; }
 @keyframes shake { 25% { translate: -6px; } 75% { translate: 6px; } }
-.write { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 22px; background: var(--paper); padding: 64px 20px 130px; pointer-events: auto; background-image: repeating-linear-gradient(transparent 0 43px, var(--rule) 43px 44px); }
+.write { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 22px; background: var(--paper); padding: 64px 20px 130px; pointer-events: auto; background-image: linear-gradient(transparent 43px, var(--rule) 0); background-size: 100% 44px; }
 .write ol { width: min(520px, 90vw); background: linear-gradient(90deg, transparent 40px, var(--margin) 40px 41.4px, transparent 41.4px); } .write li { height: 44px; display: flex; font: 700 21px/44px var(--hand); padding-top: 6px; color: var(--ink); } .write li b { width: 40px; flex: none; text-align: center; color: var(--soft); } .write li.ink b { color: var(--ink); } .write .say { padding-left: 12px; white-space: nowrap; } .write li.ink .say { animation: reveal .45s both linear; } .write .chips { width: min(520px, 90vw); justify-content: center; }
 @keyframes reveal { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(-10px -10px -10px 0); } }
 .fix { position: absolute; z-index: 9; left: 50%; top: 50%; translate: -50% -50%; width: min(420px, 92vw); background: var(--paper); border: 1.6px solid var(--graphite); padding: 18px; line-height: 24px; } .fix p { margin-bottom: 10px; } .fix .row { display: flex; flex-wrap: wrap; gap: 8px; }

@@ -10,6 +10,9 @@ export async function serve(dir) {
     // A frame with the size of a phone, for a browser with a window that cannot be so narrow.
     const f = /^\/phone-frame\?(\d+)x(\d+)&(.*)$/.exec(q.url); if (f) { r.writeHead(200, { 'content-type': 'text/html' }); r.end(`<!doctype html><body style="margin:0"><iframe style="border:0;display:block;width:${f[1]}px;height:${f[2]}px" src="${decodeURIComponent(f[3]).replace(/["<>&]/g, (c) => `&#${c.charCodeAt(0)};`)}"></iframe>`); return; }
     const p = normalize(decodeURIComponent(new URL(q.url, 'http://x').pathname)).replace(/\/$/, '/index.html');
+    if (p === '/blocked.html') { // the app in a browser that refuses to store anything
+      const page = String(await readFile(join(dir, 'index.html'))); r.writeHead(200, { 'content-type': 'text/html' }); r.end(page.replace('<head>', "<head><script>Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('The operation is insecure.', 'SecurityError'); } })</script>")); return;
+    }
     try { const b = await readFile(join(dir, p)); r.writeHead(200, { 'content-type': TYPE[extname(p)] || 'application/octet-stream' }); r.end(b); } catch { r.writeHead(p === '/favicon.ico' ? 204 : 404); r.end(); }
   });
   await new Promise((ok) => s.listen(0, '127.0.0.1', ok));
