@@ -191,7 +191,7 @@ export class Kit {
       const old = p.plan.some(([q]) => this.cell(p, q).knows === 2) && !p.trial;
       clear(out).append(...(old ? [h('p', { id: 'knows-it' }, h('b', {}, `Take somebody else for ${p.id}. `), 'This person would answer from an old memory.'), act(button('Somebody else is here', () => { this.#wipe(p); this.before(p, t, m); }, { id: 'other' }))] : []),
         h('p', {}, 'Say:'), h('p.say', {}, 'You have two minutes to learn this trip, so that you could ride it without a map. Use all the time. It stops by itself.'), h('p', {}, 'Then give them the phone. Do not help.'),
-        act(button('Start the two minutes', () => { Object.assign(c, { method: m, starts: (c.starts || 0) + 1, missed: [], rounds: 0 }); this.save(p.id + t); this.#begin(p, t, m); }, { main: !old, id: 'start' })));
+        act(button('Start the two minutes', () => { if (m === 'heart' && !this.app.street()) { this.#flat(p); return; } Object.assign(c, { method: m, starts: (c.starts || 0) + 1, missed: [], rounds: 0, frames: 0, shown: 0 }); this.save(p.id + t); this.#begin(p, t, m); }, { main: !old, id: 'start' })));
     };
     const ask = (q) => {
       const T = this.trips[q], x = this.cell(p, q), area = T.areas[0] === T.from.name ? '' : ` in ${T.areas[0]}`;
@@ -201,6 +201,9 @@ export class Kit {
     this.#show('before', [h('h1', {}, `${p.id}, trip ${t}: ${WAY[m]}`), this.now() < rest && !p.trial ? h('p', { id: 'rest' }, h('b', {}, `First a break until ${clockTime(rest)}. `), 'Talk about something else.') : null, dark,
       open.length ? h('p', {}, 'Ask:') : null, ...open.flatMap(ask), out, act(button('Back', () => this.home(p), { quiet: true, id: 'back' }))]);
     go();
+  }
+  #flat(p) { // no clock and no note: nobody has seen anything yet
+    this.#show('flat', [h('h1', {}, 'The street does not open'), h('p', {}, 'This page cannot draw the 3D street just now. Do not start the test. Close other apps and tabs, then close this page and open it again. All answers are kept.'), act(button('Back', () => this.home(p), { main: true, id: 'back' }))]);
   }
   #begin(p, t, m) {
     const t0 = performance.now(), speed = this.app.speed || 1, left = () => Math.max(0, this.seconds - ((performance.now() - t0) / 1000) * speed), c = this.cell(p, t);
@@ -216,11 +219,12 @@ export class Kit {
     if (m === 'heart') this.#heart(p, t); else this.#map(p, t);
   }
   async #heart(p, t, steps) {
-    const { app, clock } = this, T = this.trips[t], c = this.cell(p, t), stage = app.street();
+    const { app, clock } = this, T = this.trips[t], c = this.cell(p, t), stage = app.street(); if (!stage) { clock.end(); return; }
     const lesson = this.lesson = app.lesson = new Lesson({ area: this.area, stage, root: document.getElementById('ride-ui'), guide: T.guide, memory: this.memory, voice: this.voice, left: () => clock.text().slice(0, 4), locked: true, steps });
-    this.view = 'lesson'; let full = null;
+    this.view = 'lesson'; let full = null; const seen = stage.stats.frames, t0 = performance.now();
     try { full = await lesson.run(); } catch (e) { if (e.name !== 'Cancelled') console.error(e); } finally { stage.stop(); this.lesson = app.lesson = null; }
-    c.missed = [...new Set([...c.missed, ...lesson.wrong])]; c.rounds = (c.rounds || 0) + Number(Boolean(full)); this.save(p.id + t);
+    c.missed = [...new Set([...c.missed, ...lesson.wrong])]; c.rounds = (c.rounds || 0) + Number(Boolean(full));
+    c.frames = (c.frames || 0) + stage.stats.frames - seen; c.shown = Math.round((c.shown || 0) + (performance.now() - t0) / 1000); this.save(p.id + t); // was the street smooth?
     if (clock.over) return;
     if (clock.left() < 5) { clock.end(); return; }
     awake(true); // the street let go of the screen
@@ -277,10 +281,10 @@ export class Kit {
   }
 
   csv() {
-    const iso = (v) => (v ? new Date(v).toISOString() : ''), head = ['person', 'trip', 'way', 'point', 'place', 'type', 'answer', 'given', 'right', 'wrong_in_lesson', 'sure', 'knew_the_way', 'rounds', 'starts', 'hours_after', 'learned_at', 'tested_at', 'saw'];
+    const iso = (v) => (v ? new Date(v).toISOString() : ''), head = ['person', 'trip', 'way', 'point', 'place', 'type', 'answer', 'given', 'right', 'wrong_in_lesson', 'sure', 'knew_the_way', 'rounds', 'starts', 'hours_after', 'learned_at', 'tested_at', 'fps', 'saw'];
     const rows = PEOPLE.flatMap((p) => p.plan.flatMap(([t, m]) => {
       const c = this.cell(p, t), turns = this.trips[t].points.filter((q) => q.type === 'turn');
-      return this.points(t).filter((q) => c.answers?.[q.n] !== undefined).map((q) => [p.id, t, m, q.n, q.place, q.type, q.answer, c.answers[q.n], Number(c.answers[q.n] === q.answer), m === 'heart' && q.type === 'turn' ? Number((c.missed || []).includes(turns.findIndex((x) => x.n === q.n))) : '', c.sure ?? '', KNOWS[c.knows] ?? '', m === 'heart' ? c.rounds ?? 0 : '', c.starts ?? '', c.tested ? ((c.tested - c.learned) / HOUR).toFixed(1) : '', iso(c.learned), iso(c.tested), c.note || '']);
+      return this.points(t).filter((q) => c.answers?.[q.n] !== undefined).map((q) => [p.id, t, m, q.n, q.place, q.type, q.answer, c.answers[q.n], Number(c.answers[q.n] === q.answer), m === 'heart' && q.type === 'turn' ? Number((c.missed || []).includes(turns.findIndex((x) => x.n === q.n))) : '', c.sure ?? '', KNOWS[c.knows] ?? '', m === 'heart' ? c.rounds ?? 0 : '', c.starts ?? '', c.tested ? ((c.tested - c.learned) / HOUR).toFixed(1) : '', iso(c.learned), iso(c.tested), c.shown ? Math.round(c.frames / c.shown) : '', c.note || '']);
     }));
     const url = URL.createObjectURL(new Blob([toCsv([head, ...rows])], { type: 'text/csv' })), a = h('a', { href: url, download: 'by-heart-24h.csv' });
     document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 20000);

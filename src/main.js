@@ -83,14 +83,18 @@ class App {
 
   test() { this.kit ||= new Kit(this); return this.kit.open(); } // the five-person test, also at #test
 
+  // The 3D street, or null if this browser cannot draw it. A phone can take the
+  // 3D memory of a page away while it is locked. Mostly it comes back by itself.
+  // If not, a new canvas gets new memory.
   street() {
-    if (!this.stage) this.stage = new Stage($('street'), this.area);
+    if (this.stage?.world.renderer.getContext().isContextLost()) { this.stage.world.renderer.dispose(); const old = $('street'); old.replaceWith(old.cloneNode()); this.stage = null; }
+    try { this.stage ||= new Stage($('street'), this.area); } catch (e) { console.warn('no 3D street', e); return null; }
     this.screen = 'ride'; document.body.dataset.screen = 'ride'; this.stage.speed = this.speed || 1; this.stage.resize(); this.stage.start();
     return this.stage;
   }
 
   async learn(guide, { id, mode = 'learn', single = false }) {
-    const trip = { id, from: this.trip.from, to: this.trip.to }, stage = this.street();
+    const trip = { id, from: this.trip.from, to: this.trip.to }, stage = this.street(); if (!stage) return this.#flat();
     const lesson = this.lesson = new Lesson({ area: this.area, stage, root: $('ride-ui'), guide, memory: this.memory, mode, voice: this.voice, film: this.film });
     let result;
     try { result = await lesson.run(); } catch (e) { if (e.name !== 'Cancelled') console.error(e); } finally { stage.stop(); this.lesson = null; }
@@ -103,6 +107,7 @@ class App {
     this.last = { guide, trip, result, cold };
     return result;
   }
+  #flat() { this.show(page('flat', [h('h1', {}, 'The street does not open'), h('p', {}, 'This browser cannot draw the 3D street just now. Close other tabs, then close this page and open it again. If that does not help, use another browser.'), h('div.act', {}, h('button.main', { type: 'button', id: 'done', onclick: () => this.go('plan') }, 'Back to the plan'))])); return null; }
   #old(m) { return m.steps.every((s) => { const q = this.memory.data.moves[this.memory.id(s.d, s.exit.d).key]; return q && this.memory.now() - q.last >= 8 * 3600e3; }); }
 
   // The check uses the route that was learned, not a newer or better one.
@@ -114,7 +119,8 @@ class App {
   }
 
   async drop() {
-    const stage = this.street(), test = this.dropTest = new DropTest({ area: this.area, stage, root: $('ride-ui'), target: this.trip.to });
+    const stage = this.street(); if (!stage) return this.#flat();
+    const test = this.dropTest = new DropTest({ area: this.area, stage, root: $('ride-ui'), target: this.trip.to });
     let r = null;
     try { r = await test.run(); } catch (e) { if (!/cancelled/.test(e.message)) console.error(e); } finally { stage.stop(); this.dropTest = null; }
     if (!r) return this.go('city');

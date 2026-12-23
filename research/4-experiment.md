@@ -2,7 +2,7 @@
 
 **Question:** do people remember a route better after 24 hours if they prepare with By Heart, and not with a plain map?
 
-**State: ready, not done. There are no results.** The test is a screen of the app. Put `#test` at the end of the address, or press "Open the five-person test" on the page "What is real?". It tells you what to do, what to say, and it stops the clock. It keeps codes, not names.
+**State: ready, not done. There are no results.** The 18 street pictures are checked. The next step is person P0. The test is a screen of the app. Put `#test` at the end of the address, or press "Open the five-person test" on the page "What is real?". It tells you what to do, what to say, and it stops the clock. It keeps codes, not names.
 
 ## In short
 
@@ -11,7 +11,7 @@
 - 20 to 28 hours later: nine street pictures for each trip. "You ride this way. What do you do here?"
 - One rule decides. It was fixed before the first person.
 
-**Your time:** 10 minutes alone for the pictures. Then 12 minutes for each person on day one, and 10 minutes on day two. That is about two hours for five people.
+**Your time:** 12 minutes for each person on day one, and 10 minutes on day two. That is less than two hours for five people.
 
 ## Where to open it
 
@@ -50,13 +50,14 @@ P6 to P10 are only needed if the result is not clear. Over ten people, By Heart 
 
 ## Before the first person
 
-1. **Check the 18 pictures, alone.** They open in Google Street View. Google Maps is blocked on my machine, so nobody has looked at them yet. For each one you press *Good*, *Other link* or *Leave out*. The app does not start day two before this is done.
-2. **Be person P0.** Do day one and day two on yourself. It does not count, because you have seen the answers. You do it to find the weak points of the plan.
+1. **Check the 18 pictures, alone.** Done on 23 December 2026: all 18 are marked good. Google Maps is blocked on my machine, so I have not seen them myself. The app does not start day two before each picture has a mark.
+2. **Be person P0.** Do day one and day two on yourself. It does not count, because you have seen the answers. You do it to find the weak points of the plan. Look at two things: is the ride smooth on your iPhone, and does the lesson come to its end before the time is up? If not, stop here and repair that first.
 3. **Find five people.** They must not know the two trips. Best are people who do not ride in Basavanagudi, Richmond Town, Shivajinagar or Indiranagar every week. The app gives you the question. If somebody knows a trip well, take another person. A message that you can send:
 
    > Hey! I'm trying out two ways to learn a route before you ride it. Takes about 12 minutes on my phone, plus a 10 minute call the next day. Do you have time this week?
 
 4. **On the iPhone:** switch on Do Not Disturb. Switch off Low Power Mode and set Auto-Lock to 5 minutes (Settings, Display & Brightness). The private page is not allowed to keep the screen on, and a dark screen spoils the two minutes.
+5. **Leave the private page as it is** from the first person to the last. An update can load an open page again in the middle of the two minutes. And all people must see the same lesson.
 
 ## Day one, 12 minutes
 
@@ -70,7 +71,7 @@ P6 to P10 are only needed if the result is not clear. Over ten people, By Heart 
 
 Do not say that you will ask about the trips. If they want to know, say: "I'll tell you tomorrow."
 
-If something goes wrong in the two minutes, press *Clear* and take another person for that code.
+If something goes wrong in the two minutes, press *Clear* and take another person for that code. If the 3D street cannot open, the app says so and does not start the clock. Then nothing is lost.
 
 ## Day two, 10 minutes, 20 to 28 hours later
 
@@ -102,6 +103,23 @@ The app hides all results until five people are done, so that you do not change 
 | No | No | The lesson did not help enough. Change it, or stop |
 
 **I changed this rule on 23 December 2026, before anybody took part.** The first version counted only the people with nine right answers out of nine. I tried it on invented people in a computer model. It was almost blind: with a clear true gain, it said "change it, or stop" in 88% of the tests. The new rule uses every answer. It must not change again after the first person.
+
+## What else I will look at
+
+Only the rule decides. But the test collects more than the rule uses. I fixed before the first answer what I will do with it, so that nobody can look for a nice story later:
+
+1. **Where people went wrong.** The places that people missed with By Heart come first when the lesson is improved.
+2. **Turns, and places without a turn.** Does somebody turn where the right answer is "straight"?
+3. **Sure, but wrong.** This is the dangerous case. A person who says 7 to 10 and has a wrong answer would leave the phone in the bag and get lost.
+4. **Mistakes in the lesson.** Were these turns right the next day?
+5. **How well the test was done.** The hours between, who knew a trip, who started twice, who did not reach the end of the lesson, and if the 3D street was smooth.
+6. **What people saw in their head.**
+
+With five people, these are hints and not proof. They cannot change the decision. One command makes the report from the file that the test saves. Like the app, it hides all results until five people are done:
+
+```bash
+node scripts/results.mjs by-heart-24h.csv
+```
 
 ## What this test can see, and what it cannot
 

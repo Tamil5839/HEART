@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { serve, launch, ready, ride, text } from './kit.mjs';
 import { launchWebDriver } from './webdriver.mjs';
+import { fromCsv, fromStore, points, report } from '../../scripts/results.mjs';
 
 const root = new URL('../../', import.meta.url).pathname, dist = join(root, 'dist');
 if (!existsSync(join(dist, 'private/index.html'))) { console.error('Run "npm run build" first.'); process.exit(2); }
@@ -192,6 +193,8 @@ const tests = {
     const fill = (from, to, slips) => p.evaluate(([a, b, m]) => { const k = app.kit, t0 = Date.now() - 24 * 3600e3; for (const q of k.ten.slice(a, b)) for (const [t, way] of q.plan) { const pts = k.points(t), miss = m[way][k.ten.indexOf(q) - a]; k.data[q.id + t] = { knows: 0, starts: 1, learned: t0, tested: Date.now(), sure: 5, answers: Object.fromEntries(pts.map((x, i) => [x.n, i < miss ? 'does not know' : x.answer])) }; } k.home(); }, [from, to, slips]);
     await p.evaluate(() => { for (const t of 'AB') Object.assign(app.kit.cell({ id: 'P1' }, t), { knows: 0, starts: 1, learned: Date.now() - 24 * 3600e3 }); for (const t of 'AB') for (let n = 1; n < 10; n++) app.kit.pictures[t + n] = 'good'; app.kit.home(); }); assert.match(await text(p, '#row-P1'), /Trip A, By Heart\s+Test\s+until .*\s+Trip B, plain map\s+Learned\. Test it after trip A/); // day two starts with the same trip as day one
     await fill(0, 5, { heart: [0, 0, 0, 0, 1], map: [2, 1, 3, 1, 1] }); assert.match(await text(p, '#verdict'), /^Keep the lesson.*\n+4 of 5 people were better with By Heart\. In all it is 7 answers ahead\. Every answer right: By Heart 4 of 5, plain map 0 of 5\.\s*$/); assert.equal(await p.locator('#P6B').count(), 0);
+    await p.evaluate(() => { Object.assign(app.kit.data.P1A, { missed: [1, 3], rounds: 2, frames: 2000, shown: 100, note: 'the park, then "right"\nand a wall' }); }); const [file] = await Promise.all([p.waitForEvent('download'), p.click('#csv')]), made = report(fromCsv(readFileSync(await file.path(), 'utf8')));
+    assert.equal(made, report(fromStore(await p.evaluate(() => app.kit.data), await points()))); assert.match(made, /^# The 24-hour test\n\n\*\*Keep the lesson\.[\s\S]*not smooth: P1 \(A, 20 pictures a second\)[\s\S]*P1, By Heart, trip A: the park, then "right" and a wall/); // the file and the store give the same report
     await p.evaluate(() => { app.kit.data.P3A.tested -= 15 * 3600e3; app.kit.data.P4B.knows = 2; app.kit.home(); }); assert.equal(await text(p, '#care'), 'Read this with care. Tested outside 20 to 28 hours: P3. Knew a trip before: P4.');
     await fill(0, 5, { heart: [0, 1, 1, 0, 2], map: [1, 2, 2, 0, 2] }); assert.match(await text(p, '#verdict'), /Not clear\. Test five more/); assert.equal(await p.locator('#P6B').count(), 1);
     await fill(5, 10, { heart: [1, 1, 1, 0, 0], map: [2, 3, 3, 2, 0] }); assert.match(await text(p, '#verdict'), /works better than a map, but it is not good enough yet.*\n+7 of 10 people/);
@@ -211,6 +214,18 @@ const tests = {
     await p.evaluate(() => { box.broken = true; console.warn = () => {}; app.kit.save('P1A'); }); await p.waitForSelector('#unsaved'); assert.match(await text(p, '#unsaved'), /not saved yet/); assert.equal(await top(), was); // the warning does not move the answers under the finger
     await p.click('[data-w="right"]');
     await p.click('[data-w="left"]'); await p.evaluate(() => { box.broken = false; document.getElementById('save-now').click(); }); await p.waitForFunction('!document.getElementById("unsaved") && box.all.P1A.answers[2] === "left"'); assert.deepEqual(await p.evaluate(() => box.all.P1A.answers), { 1: 'right', 2: 'left' });
+  }],
+  'no 3D: the test does not start, and lost 3D memory comes back on a new canvas': [PHONE, async (p, o) => {
+    // How many colours has the street? An empty one has one or two.
+    const colours = () => p.evaluate(() => { app.stage.frame(0); const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 60; c.height = 60; x.drawImage(document.getElementById('street'), 0, 0, 60, 60); const d = x.getImageData(0, 0, 60, 60).data, n = new Set(); for (let i = 0; i < d.length; i += 4) n.add(`${d[i] >> 3},${d[i + 1] >> 3},${d[i + 2] >> 3}`); return n.size; });
+    const begin = async () => { await p.click('#P1A'); await p.click('[data-knows="A0"]'); await p.click('[data-knows="B0"]'); await p.click('#start'); };
+    await p.goto(`${o.url}/#test`); await p.waitForSelector('#P1A'); await p.evaluate(() => { window.real = HTMLCanvasElement.prototype.getContext; console.warn = console.error = () => {}; HTMLCanvasElement.prototype.getContext = function no(k, ...a) { return /webgl/.test(k) ? null : real.call(this, k, ...a); }; });
+    await begin(); assert.equal(await text(p, '#page h1'), 'The street does not open'); await p.click('#back'); assert.ok(await p.evaluate(() => !app.kit.data.P1A.starts && !app.kit.data.P1A.learned)); assert.equal(await text(p, '#P1A'), 'Learn'); // nothing was noted
+    await p.click('#done'); await ready(p); await p.click('#learn'); assert.equal(await text(p, '#page h1'), 'The street does not open'); await p.click('#done'); await ready(p);
+    await p.evaluate(() => { HTMLCanvasElement.prototype.getContext = real; }); await p.click('#open-real'); await p.click('#open-test'); await p.waitForSelector('#P1A'); await p.click('[data-clear="P1"]'); await p.click('[data-clear="P1"]');
+    await begin(); await p.waitForFunction('app.stage?.stats.frames > 5'); assert.ok(await colours() > 12, `the street has ${await colours()} colours`); await p.evaluate(() => { window.first = app.stage; app.kit.clock.end(); }); await p.click('#next'); await p.click('[data-clear="P1"]'); await p.click('[data-clear="P1"]');
+    await p.evaluate(() => { first.world.renderer.getContext().getExtension('WEBGL_lose_context').loseContext(); }); await p.waitForTimeout(200); // the phone was locked, and the memory stays away
+    await begin(); await p.waitForFunction('app.stage !== first && app.stage.stats.frames > 5'); assert.ok(await colours() > 12, `after the loss, the street has ${await colours()} colours`); await p.waitForTimeout(1100); await p.evaluate(() => app.kit.clock.end()); await p.waitForSelector('#next'); const { frames, shown } = await p.evaluate(() => app.kit.data.P1A); assert.ok(frames > 5 && shown >= 1, `${frames} pictures in ${shown} s`);
   }],
   'private copy: answers and files go to the tools of the page': [PHONE, async (p, o) => {
     await p.goto(`${o.url}/private.html${QUICK}`); await ready(p); await p.click('#open-real'); await p.click('#open-test'); await p.waitForSelector('#P0A'); assert.match(await text(p, '.kit'), /kept on this private page/); assert.match(await text(p, '#pictures'), /\(2 done\)/); // the real state, not the older one that came first

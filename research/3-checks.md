@@ -59,8 +59,8 @@ The last two matter most, because they do not come from the same map. Satellite 
 
 ## Does it work in a browser?
 
-- **37 unit tests and one check of the source code** pass. (`npm test`)
-- **29 flows in Chromium and the same 29 in WebKit** pass. WebKit is the engine of Safari. The flows use the finished build like a person does: a full lesson with a mistake, keyboard only, phone size, quit in the middle, the check after a night, a corrected landmark, your own video, no network, storage blocked, and both days of the five-person test. (`npm run test:browser`, `npm run test:webkit`)
+- **38 unit tests and one check of the source code** pass. (`npm test`)
+- **30 flows in Chromium and the same 30 in WebKit** pass. WebKit is the engine of Safari. The flows use the finished build like a person does: a full lesson with a mistake, keyboard only, phone size, quit in the middle, the check after a night, a corrected landmark, your own video, no network, storage blocked, no 3D, and both days of the five-person test. (`npm run test:browser`, `npm run test:webkit`)
 - No console errors. No request to any other server.
 - I also looked at every main screen myself, in both engines, at desktop and phone size.
 
@@ -92,6 +92,8 @@ These were real faults, mostly mine. All are fixed.
 | On the private page, the test kept 1 answer of 9 | A stand-in for the store of that page, which sends every write back late | A lost day two, and nobody would have seen it |
 | A finger could move the end of the trip on the plain map | Reading the code | The map group would learn from a wrong map |
 | In the test, the warning "not saved yet" pushed the page down | One flow passed in one WebKit run and failed in the next. Then I measured what a finger hits | A tap on an answer hits nothing, just when the network is bad |
+| If the phone took the 3D memory away and did not give it back, the street stayed white | I took it away on purpose, during and between lessons | A person looks at nothing for two minutes. Now the app makes a new canvas |
+| If a browser could not open 3D at all, the start button seemed dead, but the test noted "learned" | I switched 3D off on purpose | An empty lesson in the results |
 | Three of the 18 picture points were 11 to 19 m beside the road that you ride | Measuring each point against the route | Street View could open on another road |
 | The yellow line had a cut on the flyover | Looking at a large picture. Then I counted: 43 of 750 points of the line were under another piece of road | The line stops just where you must see the ramp |
 | Paper lines became thick and blurred in WebKit | Looking at the screens | An ugly page on your iPhone |
@@ -101,8 +103,8 @@ These were real faults, mostly mine. All are fixed.
 
 1. **People.** Nobody has learned a route with this. The [experiment](4-experiment.md) is ready, and it is empty.
 2. **The central number.** "Things to remember" follows the research on how people store routes. I have not shown that it predicts where real riders go wrong.
-3. **Your iPhone.** WebKit on Linux has the same core as Safari, but not the same graphics, sound or touch. The frame rate on a phone is unknown.
-4. **The 18 street pictures of the experiment.** Google Maps is blocked here, so I have not seen one of them. The app asks you to check each one before day two.
+3. **Your iPhone.** WebKit on Linux has the same core as Safari, but not the same graphics, sound or touch. The frame rate on a phone is unknown. The five-person test notes it, so the first try on an iPhone will show it.
+4. **The 18 street pictures of the experiment.** Google Maps is blocked here, so I have not seen one of them. The person who runs the test marked all 18 as good on 23 December 2026.
 5. **Landmarks on the road today.** They are in the map. That does not prove that they still stand there, or that a rider can see them.
 6. **Today's road.** No live traffic, no closures, no water after rain. Times use assumed speeds for each kind of road.
 7. **The hills.** The ground is flat in the prototype.

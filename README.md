@@ -66,7 +66,7 @@ One rule: **solid lines are in the map, dots are a guess.** Streets, one-way rul
 | `src/ui/` | Plan, lesson, city, and the page "What is real?" |
 | `src/ui/kit.js`, `src/engine/trial.js` | The 24-hour experiment: the screens, the plan and the rule |
 | `pipeline/` | Python. Downloads the open map data and builds `public/area.bin.gz` |
-| `scripts/` | The studies on random trips, the check of the rule of the experiment, and the two one-file builds |
+| `scripts/` | The studies on random trips, the check of the rule and the report of the experiment, and the two one-file builds |
 | `tests/` | Unit tests, and flows in a real browser |
 
 The practice area is 9.5 by 6 km, from Basavanagudi to Indiranagar. To move it, install `numpy`, `pyarrow` and `shapely`, and run `pipeline/fetch.py` and then `pipeline/build_area.py west south east north`. For another city, also change `BBOX` in `fetch.py` and the names of the first trip in `src/main.js`. I tested only this area.
@@ -76,7 +76,7 @@ The practice area is 9.5 by 6 km, from Basavanagudi to Indiranagar. To move it, 
 | Command | What it does |
 |---|---|
 | `npm test` | Engine and tools, a few seconds |
-| `npm run test:browser` | 29 flows in Chromium on the finished build. Run `npm run build` first. Needs Playwright |
+| `npm run test:browser` | 30 flows in Chromium on the finished build. Run `npm run build` first. Needs Playwright |
 | `npm run test:webkit` | The same flows in WebKit, on Linux |
 | `npm run test:safari` | The same flows in Safari on a Mac. Run `safaridriver --enable` one time before. **I could not test this command here** |
 | `npm run study` | The study on 240 random trips. Needs the pipeline data |

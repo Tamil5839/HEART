@@ -5,6 +5,7 @@ import { loadArea, spot } from '../scripts/area.mjs';
 import { findRoute, snapBoth } from '../src/engine/route.js';
 import { makeGuide } from '../src/engine/guide.js';
 import { PEOPLE, TRIPS, decide, score, streetView, testPoints, toCsv, usable } from '../src/engine/trial.js';
+import { fromCsv, fromStore, report } from '../scripts/results.mjs';
 
 const area = loadArea(), at = (p) => snapBoth(area.snapper, p.x, p.y, 250);
 const trip = (t) => makeGuide(area, findRoute(area.graph, at(spot(area, t.from)), at(spot(area, t.to)), { price: 60 }));
@@ -67,6 +68,20 @@ test('the rule: each result leads to one decision', () => {
   const ten = [8, 8, 8, 8, 5, 8, 8, 8, 7, 7]; assert.equal(say(ten, [7, 7, 7, 7, 5, 6, 6, 6, 7, 7]), 'improve'); assert.equal(say(ten, [7, 7, 7, 7, 5, 6, 7, 7, 7, 7]), 'stop'); // with ten there is no third round
   assert.equal(decide(people([8, 8, 8, 8, 8], [7, 7, 7, 7, 7], 8)).act, 'keep'); // eight points left, all of them right
   assert.equal(decide([...people([7], [6], 7), ...people([9, 9, 9, 9], [8, 8, 8, 8])]).gain, 5.29);
+});
+test('the report hides the results until five people are done, then it says what the rule says and where to improve', () => {
+  const all = { A: testPoints(area, G.A), B: testPoints(area, G.B) }, t0 = Date.UTC(2026, 0, 5, 12, 30), docs = {}; // invented people
+  const add = (p, slips, sure, more = {}) => p.plan.forEach(([t, way]) => { docs[p.id + t] = { knows: 0, starts: 1, rounds: 1, missed: way === 'heart' ? [0] : [], learned: t0, tested: t0 + 24 * 3600e3, sure: sure[way], answers: Object.fromEntries(all[t].map((q) => [q.n, slips[way].includes(q.n) ? 'does not know' : q.answer])), ...more }; });
+  const [P0, ...five] = PEOPLE.slice(0, 6), read = () => report(fromStore(docs, all));
+  for (const p of five.slice(0, 4)) add(p, { heart: [], map: [1, 2] }, { heart: 9, map: 8 });
+  Object.assign(docs, { P5A: { knows: 0, starts: 1, learned: t0, answers: {} } }); let r = read(); assert.match(r, /4 of 5 people are done\. The results stay hidden/); assert.match(r, /P5 \| A: test it from Tue 14:00 to Tue 22:00 \| B: not learned yet/); assert.doesNotMatch(r, /better|of 9|went wrong/); // Indian time
+  add(five[4], { heart: [3], map: [3] }, { heart: 7, map: 2 }, { tested: t0 + 30 * 3600e3, knows: 1 }); Object.assign(docs.P2A, { frames: 1190, shown: 100 }); Object.assign(docs.P3B, { frames: 5900, shown: 100 }); r = read();
+  assert.match(r, /^# The 24-hour test\n\n\*\*Keep the lesson\./); assert.match(r, /4 of 5 people were better with By Heart\. In all it is 8 answers ahead\..* in 2 of 32 cases/); // the fifth person has no lead, so two of the 32 patterns are as good
+  assert.match(r, /Tested outside 20 to 28 hours: P5 \(A, 30\.0 h\), P5 \(B, 30\.0 h\)/); assert.match(r, /Knew a trip: P5 \(A, partly\)/); assert.match(r, /The street was not smooth: P2 \(A, 12 pictures a second\)\./);
+  const first = r.split('They said |\n')[1].split('\n')[1]; assert.ok(first.startsWith(`| A3 ${all.A[2].place}`) && first.includes('| 2 of 3 | does not know |'), first); // what By Heart did not keep comes first
+  assert.match(r, /Sure, but wrong \| 1 of 5 \(P5 said 7, 8 of 9 right\) \| 4 of 5/); assert.match(r, /wrong in the lesson: 5 of 5 were right the next day/); assert.doesNotMatch(r, /P0, the person/);
+  add(P0, { heart: [], map: [] }, { heart: 5, map: 5 }); assert.match(read(), /This does not count\.[\s\S]*\| A \| By Heart \| 9 of 9 \| 5 \| 24\.0 \| 1 \| - \| - \|/); assert.equal(read().split('## P0')[0], `${r.trimEnd()}\n\n`);
+  assert.throws(() => fromCsv('person,trip,way\r\nP1,A,map\r\n'), /the plan says heart/);
 });
 test('CSV quotes what needs quotes', () => { assert.match(toCsv([['P1', 'a,b', 'x"y']]), /P1,"a,b","x""y"/); });
 
