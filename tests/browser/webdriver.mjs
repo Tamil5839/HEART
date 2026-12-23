@@ -58,10 +58,12 @@ export async function launchWebDriver(kind, workers = 3) {
   const env = { ...process.env, DISPLAY: `:${first}`, GDK_BACKEND: 'x11', LIBGL_ALWAYS_SOFTWARE: '1', NO_PROXY: '*', no_proxy: '*' }; for (const k of ['http_proxy', 'https_proxy', 'HTTP_PROXY', 'HTTPS_PROXY', 'all_proxy', 'ALL_PROXY']) delete env[k];
   for (let i = 0; i < n; i++) {
     const port = first + 10 + i, pad = { base: `http://127.0.0.1:${port}`, free: true, heard: () => {} };
-    pad.proc = safari ? spawn('safaridriver', ['--port', String(port)], { stdio: 'pipe' }) : spawn('dbus-run-session', ['--', 'WebKitWebDriver', `--port=${port}`], { env, stdio: 'pipe' });
+    pad.proc = safari ? spawn('safaridriver', ['--port', String(port)], { stdio: 'pipe' }) : spawn('dbus-run-session', ['--', 'WebKitWebDriver', `--port=${port}`], { env, stdio: 'pipe', detached: true }); // its own group, so that it can be stopped with all its children
     for (const s of [pad.proc.stdout, pad.proc.stderr]) s.on('data', (b) => { for (const l of String(b).split('\n')) if (/CONSOLE .*ERROR/.test(l)) pad.heard(l); });
     pads.push(pad);
   }
+  const stop = () => { for (const q of pads.splice(0)) try { if (safari) q.proc.kill(); else process.kill(-q.proc.pid); } catch { /* already gone */ } xvfb?.kill(); };
+  process.once('exit', stop); for (const s of ['SIGINT', 'SIGTERM']) process.once(s, () => { stop(); process.exit(1); });
   await wait(1200);
   const caps = safari ? { browserName: 'Safari' } : { 'webkitgtk:browserOptions': { binary: MINI, args: ['--automation', '--enable-write-console-messages-to-stdout=1', '--autoplay-policy=allow'] } };
   return {
@@ -81,6 +83,6 @@ export async function launchWebDriver(kind, workers = 3) {
         async close() { if (page) await page.call('DELETE', '').catch(() => {}); pad.heard = () => {}; pad.free = true; },
       };
     },
-    async close() { for (const q of pads) q.proc.kill(); xvfb?.kill(); },
+    async close() { stop(); },
   };
 }
