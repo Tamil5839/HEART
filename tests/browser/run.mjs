@@ -1,15 +1,16 @@
 // Runs the real build in a real browser and uses it like a person does.
-// Usage: npm run build && npm run test:browser [-- name-part]
+// Usage: npm run build && npm run test:browser [-- name-part] [--webkit | --safari]
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { serve, launch, ready, ride, text } from './kit.mjs';
+import { launchWebDriver } from './webdriver.mjs';
 
 const root = new URL('../../', import.meta.url).pathname, dist = join(root, 'dist');
 if (!existsSync(join(dist, 'by-heart.html'))) { console.error('Run "npm run build" first.'); process.exit(2); }
 const DESK = { viewport: { width: 1000, height: 640 } }, PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 };
-const HERO = 'Second ramp left. Flyover: up. Circle: right. Left.', FAST = '?speed=8', QUICK = '?speed=40'; // QUICK: only to reach a later page
+const HERO = 'Second ramp left. Flyover: up. Circle: right. Left.', FAST = '?speed=16', QUICK = '?speed=40'; // QUICK: only to reach a later page
 const later = (page, hours) => page.evaluate((h) => { app.memory.now = () => Date.now() + h * 3600e3; }, hours);
 const until = (page, sel, re) => page.waitForFunction(([q, r]) => new RegExp(r).test(document.querySelector(q)?.innerText || ''), [sel, re.source], { timeout: 8000 }).catch(async () => assert.match(await text(page, sel), re));
 const known = (page) => page.evaluate(() => app.memory.inked.length);
@@ -148,19 +149,20 @@ const tests = {
   }],
 };
 
-const only = process.argv[2], list = Object.entries(tests).filter(([n]) => !only || n.includes(only)), site = await serve(dist), browser = await launch();
+const args = process.argv.slice(2), only = args.find((a) => !a.startsWith('--')), kind = ['webkit', 'safari'].find((k) => args.includes(`--${k}`));
+const list = Object.entries(tests).filter(([n]) => !only || n.includes(only)), site = await serve(dist), browser = kind ? await launchWebDriver(kind) : await launch();
 // A short clip to stand in for a ride video.
-const clip = await (async () => { const dir = mkdtempSync(join(tmpdir(), 'heart-')), c = await browser.newContext({ recordVideo: { dir, size: { width: 320, height: 180 } }, viewport: { width: 320, height: 180 } }), p = await c.newPage(); await p.setContent('<body style="margin:0;background:linear-gradient(90deg,#789,#dcb)"><h1 style="animation:m 5s linear"></h1><style>@keyframes m{to{margin-left:300px}}</style>ride'); await p.waitForTimeout(5200); await c.close(); return p.video().path(); });
+const clip = await (async () => { const dir = mkdtempSync(join(tmpdir(), 'heart-')), chrome = await launch(), c = await chrome.newContext({ recordVideo: { dir, size: { width: 320, height: 180 } }, viewport: { width: 320, height: 180 } }), p = await c.newPage(); await p.setContent('<body style="margin:0;background:linear-gradient(90deg,#789,#dcb)"><h1 style="animation:m 5s linear"></h1><style>@keyframes m{to{margin-left:300px}}</style>ride'); await p.waitForTimeout(5200); await c.close(); const f = await p.video().path(); await chrome.close(); return f; });
 const film = list.some(([n]) => n.startsWith('own video')) ? await clip() : null;
 let bad = 0, next = 0; const t0 = Date.now();
-await Promise.all([1, 2, 3].map(async () => {
+await Promise.all([...Array(browser.workers || 3)].map(async () => {
   while (next < list.length) {
     const [name, [opts, run]] = list[next++], ctx = await browser.newContext({ ...opts, acceptDownloads: true, reducedMotion: 'no-preference' }), page = await ctx.newPage(), errors = [], away = [], t = Date.now();
     page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); }); page.on('pageerror', (e) => errors.push(e.message));
     page.on('request', (q) => { if (!q.url().startsWith(site.url) && !/^(data|blob|file|about):/.test(q.url())) away.push(q.url()); });
     page.setDefaultTimeout(15000);
     const open = async (tail = '') => { await page.goto(`${site.url}/${tail}`); await ready(page); };
-    try { await run(page, { open, url: site.url, clip: film }); assert.deepEqual(errors, [], 'console errors'); assert.deepEqual(away, [], 'requests to other hosts'); console.log(`ok   ${((Date.now() - t) / 1000).toFixed(1).padStart(5)} s  ${name}`); }
+    try { await run(page, { open, url: site.url, clip: film }); assert.deepEqual(errors, [], 'console errors'); assert.deepEqual(away, [], 'requests to other hosts'); console.log(`ok   ${((Date.now() - t) / 1000).toFixed(1).padStart(5)} s  ${name}${page.size ? `  (${page.version}, ${page.framed ? 'frame ' : ''}${(page.framed ? Object.values(opts.viewport) : page.size).join('×')})` : ''}`); }
     catch (e) { bad++; console.log(`FAIL ${((Date.now() - t) / 1000).toFixed(1).padStart(5)} s  ${name}\n     ${String(e.message).split('\n').slice(0, 14).join('\n     ')}\n     ${errors.slice(0, 3).join('\n     ')}`); await page.screenshot({ path: join(tmpdir(), `fail-${name.replace(/\W+/g, '-').slice(0, 40)}.png`) }).catch(() => {}); }
     await ctx.close();
   }

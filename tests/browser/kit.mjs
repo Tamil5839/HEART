@@ -7,6 +7,8 @@ import { createRequire } from 'node:module';
 const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.gz': 'application/octet-stream' };
 export async function serve(dir) {
   const s = createServer(async (q, r) => {
+    // A frame with the size of a phone, for a browser with a window that cannot be so narrow.
+    const f = /^\/phone-frame\?(\d+)x(\d+)&(.*)$/.exec(q.url); if (f) { r.writeHead(200, { 'content-type': 'text/html' }); r.end(`<!doctype html><body style="margin:0"><iframe style="border:0;display:block;width:${f[1]}px;height:${f[2]}px" src="${decodeURIComponent(f[3]).replace(/["<>&]/g, (c) => `&#${c.charCodeAt(0)};`)}"></iframe>`); return; }
     const p = normalize(decodeURIComponent(new URL(q.url, 'http://x').pathname)).replace(/\/$/, '/index.html');
     try { const b = await readFile(join(dir, p)); r.writeHead(200, { 'content-type': TYPE[extname(p)] || 'application/octet-stream' }); r.end(b); } catch { r.writeHead(p === '/favicon.ico' ? 204 : 404); r.end(); }
   });
@@ -36,6 +38,7 @@ export async function ride(page, { wrong = [], keys = false, alarmWrong = false,
         exits: [...u.querySelectorAll('.exit:not([disabled])')].map((e) => ({ right: e.dataset.right === '1', name: e.getAttribute('aria-label') })),
         chips: [...u.querySelectorAll('.strip .chip')].filter((c) => !u.querySelector('.strip .chip.ok, .strip .chip.no')).map((c) => c.textContent), write: Boolean(q('.write .chip:not([disabled])')) };
     });
+    s.k ??= NaN; // WebDriver sends NaN as null
     if (!s.on) return seen;
     const id = `${s.step}|${s.k}|${s.line}`;
     if (id !== last) { seen.push(s); last = id; }

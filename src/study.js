@@ -55,7 +55,7 @@ function home() {
     h('p', {}, `Five people is a small test. If the two ways were equal, luck alone would say "keep" in ${pc(chanceOfKeep(0.5, 0.5))} to ${pc(chanceOfKeep(0.7, 0.7))} of tests. If By Heart works for 9 in 10 people and the map for 4 in 10, this test finds it in ${pc(chanceOfKeep(0.9, 0.4))} of tests.`),
     h('h2', {}, 'People'),
     h('div.scroll', {}, h('table', {}, h('thead', {}, h('tr', {}, ['Code', 'Trip', 'Prepares with', 'Learned', 'Next day', 'Result'].map((t) => h('th', {}, t)))), h('tbody', {}, PEOPLE.map(row)))),
-    h('p#verdict', { id: 'verdict' }, done.length ? `${full ? 'Final' : `So far, ${done.length} of ${all.length} tests`}: By Heart ${count('heart')} passed, plain map ${count('map')} passed. ${full ? decide(count('heart'), count('map')).text : 'Do not decide yet.'}` : 'No results yet.'),
+    h('p', { id: 'verdict' }, done.length ? `${full ? 'Final' : `So far, ${done.length} of ${all.length} tests`}: By Heart ${count('heart')} passed, plain map ${count('map')} passed. ${full ? decide(count('heart'), count('map')).text : 'Do not decide yet.'}` : 'No results yet.'),
     h('div.act', {}, h('button', { type: 'button', id: 'csv', onclick: csv }, 'Save the results as CSV')),
     h('h2', {}, 'Before you start'),
     h('ul.rules', {}, h('li', {}, 'Ask five people who do not know these two trips. Use the codes P1 to P5, not names.'), h('li', {}, 'Open every picture link below yourself. If a link shows no street, take a photo there or change that point for everyone.'), h('li', {}, 'Do not tell people that there is a test the next day. Tell them after it.'), h('li', {}, 'Ask how sure they are before the first picture, from 0 to 10.')),

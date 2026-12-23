@@ -28,6 +28,7 @@ DEFAULT = [
     "base/land_use",
     "base/land",
     "buildings/building",
+    "divisions/division",
 ]
 
 

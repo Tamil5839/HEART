@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
 import { loadArea, spot } from '../scripts/area.mjs';
 import { findRoute, snapBoth } from '../src/engine/route.js';
 import { makeGuide } from '../src/engine/guide.js';
@@ -14,6 +15,10 @@ globalThis.document ??= { createElement: () => ({}), createTextNode: () => ({}) 
 const { parseGpx, cuts, videoClock } = await import('../src/film.js');
 const { calendarFile } = await import('../src/ui/pages.js');
 
+test('every element name in the code is a plain name; Safari stops at others', () => {
+  const dir = new URL('../src/', import.meta.url).pathname, files = readdirSync(dir, { recursive: true }).filter((f) => f.endsWith('.js')); assert.ok(files.length > 15);
+  for (const f of files) for (const [, tag] of readFileSync(dir + f, 'utf8').matchAll(/(?<![\w.])h\((['"`])([^'"`]*)\1/g).map((m) => [0, m[2].replace(/\$\{[^}]*\}/g, 'x')])) assert.match(tag, /^[a-z][a-z0-9]*(\.[a-z][\w-]*)*$/, `${f}: ${tag}`);
+});
 test('the two trial trips are matched and share no road', () => {
   const [a, b] = [G.A, G.B];
   assert.equal(a.moments.length, 5); assert.equal(b.moments.length, 5);

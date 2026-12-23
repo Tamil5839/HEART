@@ -10,6 +10,8 @@
     "preview": "vite preview",
     "test": "node --test \"tests/*.test.mjs\"",
     "test:browser": "node tests/browser/run.mjs",
+    "test:webkit": "node tests/browser/run.mjs --webkit",
+    "test:safari": "node tests/browser/run.mjs --safari",
     "study": "node scripts/study.mjs 240 busy 7",
     "audit": "node scripts/audit.mjs"
   },
