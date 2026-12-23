@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { loadArea, spot } from '../scripts/area.mjs';
 import { rng } from '../scripts/lib.mjs';
 import { ONEWAY, BRIDGE } from '../src/engine/graph.js';
-import { findRoute, snapBoth, reach, missCost } from '../src/engine/route.js';
+import { findRoute, snapBoth, reach, missCost, saveRoute, openRoute } from '../src/engine/route.js';
 import { makeGuide } from '../src/engine/guide.js';
 import { best, pick, options, lesson, decoys, costliest, verdict } from '../src/engine/plan.js';
 import { Memory, COLD } from '../src/engine/memory.js';
@@ -148,11 +148,27 @@ test('painting an area makes its junctions known', () => {
   const m = new Memory(area, shelf()); assert.ok(m.paint(A.x, A.y, 500) > 50); assert.ok(m.painted(A.x, A.y));
   m.savePaint(); assert.ok(m.paint(A.x, A.y, 500, false) > 50); assert.ok(!m.painted(A.x, A.y));
 });
+test('a learned route opens again exactly as it was, also when the best route has changed', () => {
+  const s = JSON.parse(JSON.stringify(saveRoute(g, easy))), r = openRoute(g, s);
+  assert.deepEqual(r.path, easy.path); assert.equal(r.count, 4); assert.ok(Math.abs(r.secs - easy.secs) < 0.5);
+  assert.equal(makeGuide(area, r).sentence, guide.sentence);
+  assert.equal(openRoute(g, { ...s, map: 'older map' }), null); assert.equal(openRoute(g, undefined), null); assert.equal(openRoute(g, { ...s, path: [1, 2, 3] }), null);
+  assert.ok(JSON.stringify(s).length < 3000);
+});
+test('a corrected landmark name is used everywhere, and a landmark that is gone is never used', () => {
+  const disk = shelf(), m = new Memory(area, disk), k = 3, mark = guide.moments[k].sights[0].mark, map = mark.name;
+  assert.equal(guide.moments[k].where, 'Fort High School');
+  m.rename(mark, 'Kote High School'); assert.equal(makeGuide(area, easy).moments[k].where, 'Kote High School'); assert.equal(spot(area, 'kote high').name, 'Kote High School');
+  new Memory(area, disk); assert.equal(mark.name, 'Kote High School'); // after a reload
+  m.setGone(mark); const again = makeGuide(area, easy); assert.ok(!again.moments.some((q) => q.where === map || q.sights.some((s) => s.mark === mark) || q.miss?.alarm?.mark === mark));
+  m.wipe(); assert.equal(mark.name, map); assert.equal(makeGuide(area, easy).moments[k].where, 'Fort High School');
+});
 test('damaged saved data does not break the app', () => {
   const disk = shelf(); disk.m['by-heart-1'] = '{oops'; assert.equal(new Memory(area, disk).moves.length, 0);
 });
 test('the go rule is strict and fixed', () => {
-  assert.equal(verdict({ wrong: 0, total: 4, cold: true }).go, true);
-  assert.equal(verdict({ wrong: 0, total: 4, cold: false }).go, false);
-  assert.equal(verdict({ wrong: 1, total: 4, cold: true }).go, false);
+  assert.equal(verdict({ wrong: 0, cold: true }), 'go');
+  assert.equal(verdict({ wrong: 0, cold: false }), 'too soon');
+  assert.equal(verdict({ wrong: 1, cold: true }), 'take the phone');
+  assert.equal(verdict({ wrong: 2, cold: false }), 'not yet');
 });

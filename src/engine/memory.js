@@ -19,11 +19,11 @@ export class Memory {
     let d = null;
     try { d = JSON.parse(store?.getItem(key) || 'null'); } catch { d = null; }
     this.data = d && d.v === 1 ? d : blank();
-    this.#index();
+    this.#index(); this.#names();
   }
 
   save() { try { this.store?.setItem(this.key, JSON.stringify(this.data)); return true; } catch { return false; } }
-  wipe() { this.data = blank(); this.save(); this.#index(); }
+  wipe() { this.data = blank(); this.save(); this.#index(); this.#names(); }
 
   // Fixed description of one move: where, arriving how, leaving how.
   id(inD, outD) {
@@ -105,12 +105,16 @@ export class Memory {
   checked(id, wrong, cold) { const t = this.trip(id); if (t) { t.check = { at: this.now(), wrong, cold }; this.save(); } return t; }
   isCold(trip) { return Boolean(trip?.learnedAt) && this.now() - trip.learnedAt >= COLD; }
 
-  // --- the user's own names for landmarks
-  nameOf(mark) { return this.data.names[markKey(mark)] || mark.name; }
-  isGone(mark) { return Boolean(this.data.gone[markKey(mark)]); }
-  rename(mark, name) { const k = markKey(mark); if (name) this.data.names[k] = name.slice(0, 60); else delete this.data.names[k]; this.save(); }
-  setGone(mark, gone = true) { const k = markKey(mark); if (gone) this.data.gone[k] = this.now(); else delete this.data.gone[k]; this.save(); }
+  // --- the user's own names for landmarks. They win everywhere: in the list,
+  // the lesson, the alarms and the search. `mapName` keeps what the map says.
+  #names() { for (const m of this.area.marks.all) this.#name(m); }
+  #name(m) {
+    const k = markKey(m), own = this.data.names[k];
+    m.mapName ??= m.name; m.name = own || m.mapName; m.own = Boolean(own); m.gone = Boolean(this.data.gone[k]);
+  }
+  rename(mark, name) { const k = markKey(mark), n = name.trim().slice(0, 60); if (n && n !== mark.mapName) this.data.names[k] = n; else delete this.data.names[k]; this.save(); this.#name(mark); }
+  setGone(mark, gone = true) { const k = markKey(mark); if (gone) this.data.gone[k] = this.now(); else delete this.data.gone[k]; this.save(); this.#name(mark); }
 }
 
 const blank = () => ({ v: 1, moves: {}, trips: [], names: {}, gone: {}, cells: [], settings: {} });
-const markKey = (m) => `${Math.round(m.x)},${Math.round(m.y)},${m.name.slice(0, 24)}`;
+const markKey = (m) => `${Math.round(m.x)},${Math.round(m.y)},${(m.mapName ?? m.name).slice(0, 24)}`;

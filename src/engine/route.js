@@ -246,6 +246,16 @@ export function describe(g, path, a, b) {
   return { path, steps, decisions, moments, count: moments.length, mem, secs, dist, pts, a, b };
 }
 
+// Keep a learned route exactly as it was, so that the check a day later asks
+// about the same roads. Edge numbers belong to one map, so the map is named.
+const mapId = (g) => `${g.E}:${g.meta?.mapDate || ''}`;
+const end = ({ edge, at, x, y }) => ({ edge, at: Math.round(at * 10) / 10, x: Math.round(x), y: Math.round(y) });
+export const saveRoute = (g, r) => ({ map: mapId(g), path: r.path, a: end(r.a), b: end(r.b) });
+export function openRoute(g, s) {
+  if (s?.map !== mapId(g)) return null; // the map has changed since then
+  try { return Object.assign(describe(g, s.path, s.a, s.b), { starts: [s.a], ends: [s.b] }); } catch { return null; }
+}
+
 export function cut(line, from, to) {
   const out = [];
   let run = 0;

@@ -1,0 +1,453 @@
+{
+ "map": {
+  "mapDate": "2026-12-05"
+ },
+ "route_roads_in_raw_map": [
+  {
+   "route": "demo, easy",
+   "points": 1150,
+   "largest_offset_m": 0.07,
+   "against_the_rule": 0,
+   "same_name": 1.0
+  },
+  {
+   "route": "demo, fastest",
+   "points": 1082,
+   "largest_offset_m": 0.06,
+   "against_the_rule": 0,
+   "same_name": 1.0
+  },
+  {
+   "route": "demo, way back",
+   "points": 1110,
+   "largest_offset_m": 0.06,
+   "against_the_rule": 0,
+   "same_name": 1.0
+  },
+  {
+   "route": "test A",
+   "points": 704,
+   "largest_offset_m": 0.06,
+   "against_the_rule": 0,
+   "same_name": 1.0
+  },
+  {
+   "route": "test B",
+   "points": 665,
+   "largest_offset_m": 0.05,
+   "against_the_rule": 0,
+   "same_name": 1.0
+  }
+ ],
+ "named_things_in_raw_map": {
+  "Al Ameen Pre and Degree College": {
+   "offset_m": 0.0,
+   "from": "OpenStreetMap",
+   "updated": "2023-08-24",
+   "confidence": null,
+   "status": null
+  },
+  "Al-Ameen Arts and Science College": {
+   "offset_m": 0.0,
+   "from": "OpenStreetMap",
+   "updated": "2024-05-28",
+   "confidence": null,
+   "status": null
+  },
+  "Alleviate Pain Clinic": {
+   "offset_m": 0.1,
+   "from": "meta",
+   "updated": "2026-11-30",
+   "confidence": 0.9,
+   "status": null
+  },
+  "Army Service Corps - ASC North": {
+   "offset_m": 0.0,
+   "from": "OpenStreetMap",
+   "updated": "2026-09-08",
+   "confidence": null,
+   "status": null
+  },
+  "B R Ambedkar Playground": {
+   "offset_m": 0.0,
+   "from": "OpenStreetMap",
+   "updated": "2025-01-28",
+   "confidence": null,
+   "status": null
+  },
+  "Bowring and Lady Curzon Hospitals": {
+   "offset_m": 0.0,
+   "from": "OpenStreetMap",
+   "updated": "2026-02-25",
+   "confidence": null,
+   "status": null
+  },
+  "Centenary OT Complex": {
+   "offset_m": 0.0,
+   "from": "OpenStreetMap",
+   "updated": "2025-01-13",
+   "confidence": null,
+   "status": null
+  },
+  "Cubbon Park": {
+   "offset_m": 0.0,
+   "from": "OpenStreetMap",
+   "updated": "2026-01-16",
+   "confidence": null,
+   "status": null
+  },
+  "Dandu Maramma Temple": {
+   "offset_m": 0.0,
+   "from": "OpenStreetMap",
+   "updated": "2026-09-02",
+   "confidence": null,
+   "status": null
+  },
+  "Dr. Rudrappa's Hospital": {
+   "offset_m": 0.1,
+   "from": "meta",
+   "updated": "2026-12-07",
+   "confidence": 0.92,
+   "status": null
+  },
+  "Du Park Trinity": {
+   "offset_m": 0.0,
+   "from": "OpenStreetMap",
+   "updated": "2025-08-22",
+   "confidence": null,
+   "status": null
+  },
+  "East Parade Church": {
+   "offset_m": 0.0,
+   "from": "OpenStreetMap",
+   "updated": "2026-06-13",
+   "confidence": null,
+   "status": null
+  },
+  "Fort High School": {
+   "offset_m": 0.0,
+   "from": "OpenStreetMap",
+   "updated": "2024-08-17",
+   "confidence": null,
+   "status": null
+  },
+  "Garuda Mall": {
+   "offset_m": 0.0,
+   "from": "meta",
+   "updated": "2026-12-07",
+   "confidence": 1.0,
+   "status": null
+  },
+  "Gate 1": {
+   "offset_m": 0.1,
+   "from": "OpenStreetMap",
+   "updated": "2026-05-02",
+   "confidence": null,
+   "status": null
+  },
+  "Gate 5": {
+   "offset_m": 0.1,
+   "from": "OpenStreetMap",
+   "updated": "2023-11-16",
+   "confidence": null,
+   "status": null
+  },
+  "Gleneagles Hospital, Richmond Road": {
+   "offset_m": 0.0,
+   "from": "meta",
+   "updated": "2026-11-30",
+   "confidence": 1.0,
+   "status": null
+  },
+  "Government College of Pharmacy": {
+   "offset_m": 0.1,
+   "from": "meta",
+   "updated": "2026-12-07",
+   "confidence": 0.92,
+   "status": null
+  },
+  "Indianoil": {
+   "offset_m": 0.1,
+   "from": "Microsoft",
+   "updated": "2025-06-09",
+   "confidence": 0.99,
+   "status": null
+  },
+  "John Cameroon Gate": {
+   "offset_m": 0.1,
+   "from": "OpenStreetMap",
+   "updated": "2024-06-25",
+   "confidence": null,
+   "status": null
+  },
+  "KMK Tower": {
+   "offset_m": 0.0,
+   "from": "OpenStreetMap",
+   "updated": "2023-05-14",
+   "confidence": null,
+   "status": null
+  },
+  "Kanakadasa Park": {
+   "offset_m": 0.0,
+   "from": "OpenStreetMap",
+   "updated": "2025-12-22",
+   "confidence": null,
+   "status": null
+  },
+  "Karnataka State Football Association Stadium": {
+   "offset_m": 0.0,
+   "from": "OpenStreetMap",
+   "updated": "2026-08-22",
+   "confidence": null,
+   "status": null
+  },
+  "Kreeda Junction": {
+   "offset_m": 0.0,
+   "from": "OpenStreetMap",
+   "updated": "2023-11-22",
+   "confidence": null,
+   "status": null
+  },
+  "Lakshmipuram Muslim Burial Ground": {
+   "offset_m": 0.0,
+   "from": "OpenStreetMap",
+   "updated": "2024-03-08",
+   "confidence": null,
+   "status": null
+  },
+  "Lalbagh Main Gate": {
+   "offset_m": 0.1,
+   "from": "OpenStreetMap",
+   "updated": "2016-12-26",
+   "confidence": null,
+   "status": null
+  },
+  "MN Krishna Rao Park": {
+   "offset_m": 0.0,
+   "from": "OpenStreetMap",
+   "updated": "2026-06-16",
+   "confidence": null,
+   "status": null
+  },
+  "Madhava Rao Park": {
+   "offset_m": 0.0,
+   "from": "OpenStreetMap",
+   "updated": "2026-06-16",
+   "confidence": null,
+   "status": null
+  },
+  "Mahatma Gandhi Park": {
+   "offset_m": 0.0,
+   "from": "OpenStreetMap",
+   "updated": "2026-01-13",
+   "confidence": null,
+   "status": null
+  },
+  "Makkala Koota": {
+   "offset_m": 0.1,
+   "from": "OpenStreetMap",
+   "updated": "2023-02-22",
+   "confidence": null,
+   "status": null
+  },
+  "Makkala Koota Playground & Children Park": {
+   "offset_m": 0.0,
+   "from": "OpenStreetMap",
+   "updated": "2026-10-18",
+   "confidence": null,
+   "status": null
+  },
+  "Mayo Hall": {
+   "offset_m": 0.0,
+   "from": "OpenStreetMap",
+   "updated": "2024-08-19",
+   "confidence": null,
+   "status": null
+  },
+  "OYO 4292 Woodlands": {
+   "offset_m": 0.0,
+   "from": "Microsoft",
+   "updated": "2019-09-06",
+   "confidence": 0.97,
+   "status": null
+  },
+  "Pai International Electronics Limited": {
+   "offset_m": 0.1,
+   "from": "Microsoft",
+   "updated": "2016-07-28",
+   "confidence": 0.99,
+   "status": null
+  },
+  "Parvathi Plaza": {
+   "offset_m": 0.0,
+   "from": "OpenStreetMap",
+   "updated": "2024-12-26",
+   "confidence": null,
+   "status": null
+  },
+  "Queen's Park": {
+   "offset_m": 0.0,
+   "from": "OpenStreetMap",
+   "updated": "2026-01-13",
+   "confidence": null,
+   "status": null
+  },
+  "Rathnam's Complex": {
+   "offset_m": 0.0,
+   "from": "OpenStreetMap",
+   "updated": "2026-01-16",
+   "confidence": null,
+   "status": null
+  },
+  "Sabha": {
+   "offset_m": 0.0,
+   "from": "OpenStreetMap",
+   "updated": "2025-04-12",
+   "confidence": null,
+   "status": null
+  },
+  "Shell": {
+   "offset_m": 0.1,
+   "from": "meta",
+   "updated": "2026-12-07",
+   "confidence": 1.0,
+   "status": "open"
+  },
+  "Shiva Temple": {
+   "offset_m": 0.1,
+   "from": "meta",
+   "updated": "2026-10-12",
+   "confidence": 0.9,
+   "status": null
+  },
+  "Shri Krishna Temple": {
+   "offset_m": 0.0,
+   "from": "OpenStreetMap",
+   "updated": "2025-01-22",
+   "confidence": null,
+   "status": null
+  },
+  "St. Joseph's Indian High School": {
+   "offset_m": 0.0,
+   "from": "OpenStreetMap",
+   "updated": "2026-05-12",
+   "confidence": null,
+   "status": null
+  },
+  "Sullivan Police Grounds": {
+   "offset_m": 0.1,
+   "from": "meta",
+   "updated": "2026-12-07",
+   "confidence": 0.91,
+   "status": null
+  },
+  "Sundara Anjaneya Temple": {
+   "offset_m": 0.0,
+   "from": "OpenStreetMap",
+   "updated": "2026-05-19",
+   "confidence": null,
+   "status": null
+  },
+  "Swami Vivekananda Park": {
+   "offset_m": 0.0,
+   "from": "OpenStreetMap",
+   "updated": "2026-04-30",
+   "confidence": null,
+   "status": null
+  },
+  "The Pride Hotel Bangalore": {
+   "offset_m": 0.1,
+   "from": "meta",
+   "updated": "2026-12-07",
+   "confidence": 0.98,
+   "status": null
+  },
+  "Trinity": {
+   "offset_m": 0.1,
+   "from": "OpenStreetMap",
+   "updated": "2026-08-24",
+   "confidence": null,
+   "status": null
+  },
+  "Trinity Pothraj": {
+   "offset_m": 0.0,
+   "from": "OpenStreetMap",
+   "updated": "2026-09-08",
+   "confidence": null,
+   "status": null
+  },
+  "Webbs Ground": {
+   "offset_m": 0.0,
+   "from": "OpenStreetMap",
+   "updated": "2024-08-02",
+   "confidence": null,
+   "status": null
+  },
+  "Wilson Garden Crematorium and Cemetry": {
+   "offset_m": 0.0,
+   "from": "OpenStreetMap",
+   "updated": "2026-09-22",
+   "confidence": null,
+   "status": null
+  }
+ },
+ "buildings_in_raw_map": {
+  "sample": 1500,
+  "overlap_median": 0.983,
+  "overlap_over_90_percent": 0.998,
+  "not_found": 0
+ },
+ "bus_operator": {
+  "feed": "BMTC, dated 2015-10-01",
+  "stops_in_area": 427,
+  "stop_to_road_m": {
+   "median": 6.4,
+   "p90": 16.8
+  },
+  "one_way_roads": {
+   "stops_on_the_left": 214,
+   "stops_on_the_right": 20
+  },
+  "one_way_roads_on_our_five_routes": {
+   "left": 26,
+   "right": 2
+  }
+ },
+ "satellite": {
+  "scene": "Sentinel-2B, 2026-02-11, 10 m per pixel, no cloud",
+  "greenness": {
+   "mapped_parks_and_woods": 0.536,
+   "rest": 0.261
+  },
+  "park_and_lake_outlines": {
+   "measure": "strength of the edge in the picture, most is best",
+   "points": 15947,
+   "best_when_moved_by_m": [
+    0,
+    0
+   ],
+   "value_in_place": 0.1,
+   "value_40_m_or_more_away": 0.082
+  },
+  "main_roads": {
+   "measure": "brightness, asphalt is darker than roofs, least is best",
+   "points": 49277,
+   "best_when_moved_by_m": [
+    10,
+    -10
+   ],
+   "value_in_place": 87.755,
+   "value_40_m_or_more_away": 109.169
+  },
+  "our_five_routes": {
+   "measure": "brightness, least is best",
+   "points": 4481,
+   "best_when_moved_by_m": [
+    10,
+    0
+   ],
+   "value_in_place": 82.758,
+   "value_40_m_or_more_away": 106.82
+  }
+ }
+}

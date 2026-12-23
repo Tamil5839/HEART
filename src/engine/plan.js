@@ -63,8 +63,5 @@ export function decoys(guide, count = 2, random = Math.random) {
 }
 
 // Go, or take the phone? Decided by a rule that is fixed before the test.
-export function verdict({ wrong, total, cold, unforgiving = 0 }) {
-  if (!cold) return { go: false, why: 'too-soon' };
-  if (wrong === 0) return { go: true, why: 'all-right' };
-  return { go: false, why: unforgiving ? 'costly-miss' : 'some-wrong', wrong, total };
-}
+// Only a check with a real gap counts, and one wrong turn is enough to say no.
+export const verdict = ({ wrong, cold }) => (!cold ? (wrong ? 'not yet' : 'too soon') : wrong ? 'take the phone' : 'go');

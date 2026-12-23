@@ -5,7 +5,8 @@ import './ui/style.css';
 import { inflate } from './engine/pack.js';
 import { placeNamed, readArea } from './engine/area.js';
 import { Memory } from './engine/memory.js';
-import { sayMark, say } from './engine/guide.js';
+import { callMark, makeGuide, say } from './engine/guide.js';
+import { openRoute, saveRoute } from './engine/route.js';
 import { MapView } from './ui/map.js';
 import { PlanScreen } from './ui/plan.js';
 import { CityScreen, DropTest } from './ui/city.js';
@@ -19,8 +20,9 @@ const $ = (id) => document.getElementById(id);
 
 class App {
   constructor(area) {
-    this.area = area; this.memory = new Memory(area); this.voice = new Voice(this.memory);
-    this.places = this.#places();
+    // In the 24-hour test each person gets a clean memory: #who=P1
+    this.trial = /[#&]who=(\w{1,12})/.exec(location.hash)?.[1] || '';
+    this.area = area; this.memory = new Memory(area, undefined, undefined, `by-heart-1${this.trial && `-${this.trial}`}`); this.voice = new Voice(this.memory);
     this.trip = this.#linked() || { from: this.#start('Sony Centre Signal'), to: this.#start('National College metro') };
     this.map = new MapView($('map'), area);
     this.plan = new PlanScreen(this); this.city = new CityScreen(this);
@@ -31,11 +33,15 @@ class App {
   #size() { this.map.resize(); if (this.stage && ['ride'].includes(document.body.dataset.screen)) this.stage.resize(); }
 
   // --- places
+  get places() {
+    const v = Object.keys(this.memory.data.names).join() + Object.values(this.memory.data.names).join() + Object.keys(this.memory.data.gone).join(); // names can change
+    return this.placeList?.v === v ? this.placeList : (this.placeList = Object.assign(this.#places(), { v }));
+  }
   #places() {
     const out = [], seen = new Set(), add = (x, y, name, about, w) => { const k = `${name.toLowerCase()}|${Math.round(x / 150)}|${Math.round(y / 150)}`; if (!name || seen.has(k)) return; seen.add(k); out.push({ x, y, name, about, w, key: name.toLowerCase() }); };
     for (const [x, y, name, level] of this.area.hoods) add(x, y, name, 'Neighbourhood', 3 - level * 0.3);
     for (const [x, y, name] of this.area.meta.signalNames) add(x, y, name, 'Junction', 2.6);
-    for (const m of this.area.marks.all) add(m.x, m.y, m.name, m.kind.replace(/_/g, ' '), m.weight + 1);
+    for (const m of this.area.marks.all) if (!m.gone) add(m.x, m.y, m.name, m.kind.replace(/_/g, ' '), m.weight + 1);
     return out;
   }
   #start(name) { return placeNamed(this.area, name) || this.places[0]; }
@@ -55,14 +61,14 @@ class App {
   }
   nameSpot(x, y) {
     const near = this.area.marks.near(x, y, 130).filter((q) => q.mark.r <= 90 && q.mark.weight > 0.5)[0], road = this.area.snapper.snap(x, y, 200, (e) => this.area.graph.edgeName[e]);
-    return { x, y, name: near ? sayMark(near.mark.name) : road ? say(this.area.graph.names[this.area.graph.edgeName[road.edge]]) : 'Pin on the map' };
+    return { x, y, name: near ? callMark(near.mark) : road ? say(this.area.graph.names[this.area.graph.edgeName[road.edge]]) : 'Pin on the map' };
   }
-  choosePlace(title, then) {
+  choosePlace(title, then, hint = '') {
     const input = h('input', { type: 'search', placeholder: 'A landmark, junction or neighbourhood', 'aria-label': 'Search', autocomplete: 'off' }), out = h('ul.found'), box = h('div.sheet.search', { role: 'dialog', 'aria-label': title });
     const show = () => clear(out).append(...this.find(input.value).map((p) => h('li', {}, h('button', { type: 'button', onclick: () => { box.remove(); then({ x: p.x, y: p.y, name: p.name }); } }, h('b', {}, p.name), h('span', {}, p.about)))));
     input.addEventListener('input', show);
     box.addEventListener('keydown', (e) => { if (e.key === 'Escape') box.remove(); if (e.key === 'Enter') out.querySelector('button')?.click(); });
-    box.append(h('div.sheet-head', {}, h('h2', {}, title), h('button.round', { type: 'button', 'aria-label': 'Close', onclick: () => box.remove() }, icon('close'))), input, out);
+    box.append(h('div.sheet-head', {}, h('h2', {}, title), h('button.round', { type: 'button', 'aria-label': 'Close', onclick: () => box.remove() }, icon('close'))), input, out, hint ? h('p.small', {}, hint) : '');
     document.body.append(box); show(); input.focus();
   }
 
@@ -92,7 +98,7 @@ class App {
     guide.moments.forEach((m, k) => this.memory.answer(m, !result.wrong.includes(k), { cold }));
     this.plan.options = null; // what you know has changed
     if (mode === 'check') { if (id) this.memory.checked(id, result.wrong.length, cold); this.show(verdictPage(this, { guide, trip, result, cold })); }
-    else { if (id) this.memory.learned({ ...trip, path: [guide.route.a, guide.route.b].map((q) => [Math.round(q.x), Math.round(q.y)]), price: guide.route.count, guideFor: guide.sentence }, result.wrong.length); this.show(resultPage(this, { guide, trip, result })); }
+    else { if (id) this.memory.learned({ ...trip, sentence: guide.sentence, route: saveRoute(this.area.graph, guide.route) }, result.wrong.length); this.show(resultPage(this, { guide, trip, result })); }
     this.last = { guide, trip, result, cold };
     return result;
   }
@@ -101,10 +107,9 @@ class App {
   // The check uses the route that was learned, not a newer or better one.
   async coldCheck(t) {
     this.trip = { from: t.from, to: t.to };
-    await this.plan.plan({ fit: true });
-    const i = this.plan.options.findIndex((r, k) => this.plan.guide(k).sentence === t.guideFor);
-    this.plan.show(i < 0 ? this.plan.index : i);
-    return this.learn(this.plan.guide(this.plan.index), { id: t.id, mode: 'check' });
+    const r = openRoute(this.area.graph, t.route);
+    if (!r) { await this.plan.plan({ fit: true }); return this.learn(this.plan.guide(this.plan.index), { id: t.id, mode: 'learn' }); } // a new map: learn it again
+    return this.learn(makeGuide(this.area, r), { id: t.id, mode: 'check' });
   }
 
   async drop() {

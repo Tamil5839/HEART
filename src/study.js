@@ -33,7 +33,7 @@ async function boot() {
   home();
 }
 
-const link = (t) => `./#trip=${[t.from, t.to].map((p) => [...area.toLatLon(p.x, p.y).map((v) => v.toFixed(6)), encodeURIComponent(p.name)].join(',')).join(';')}`;
+const link = (t, who) => `./#who=${who}&trip=${[t.from, t.to].map((p) => [...area.toLatLon(p.x, p.y).map((v) => v.toFixed(6)), encodeURIComponent(p.name)].join(',')).join(';')}`;
 const pc = (v) => `${Math.round(v * 100)} %`;
 
 function home() {
@@ -68,7 +68,7 @@ function learn(p, t, m) {
   const begin = () => { c.learned = Date.now(); c.method = m; save(); };
   if (m === 'heart') {
     clear(kit).append(h('h1', {}, `${p.id}: By Heart`), h('p', {}, `${T.from.name} to ${T.to.name}. Open the lesson, then press "Learn these ${T.guide.moments.length}". Stop after two minutes in total. If the lesson ends early, the person may repeat it.`),
-      h('div.act', {}, h('a.main', { href: link(T), target: '_blank', id: 'open-lesson' }, 'Open the lesson'), clock(() => begin()), h('button', { type: 'button', id: 'finish', onclick: () => { begin(); home(); } }, 'Finished')));
+      h('div.act', {}, h('a.main', { href: link(T, p.id), target: '_blank', id: 'open-lesson' }, 'Open the lesson'), clock(() => begin()), h('button', { type: 'button', id: 'finish', onclick: () => { begin(); home(); } }, 'Finished')));
     return;
   }
   const canvas = h('canvas.study-map'), list = h('ol.moves', {}, T.guide.moments.map((q, k) => h('li', {}, h('b.num', {}, k + 1), h('span.what', {}, h('span.where', {}, `${q.act}${q.onto ? ` onto ${say(q.onto)}` : ''}`), h('span.do', {}, `${kms(q.at - (T.guide.moments[k - 1]?.at || 0))} after ${k ? 'the last turn' : 'the start'}, near ${q.where}`)))));

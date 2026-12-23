@@ -1,9 +1,12 @@
 // The pages after a lesson, and the page that says what is real.
 
-import { h, clear, icon, mins, things } from './dom.js';
+import { h, icon, mins, things } from './dom.js';
+import { verdict } from '../engine/plan.js';
 
 export function resultPage(app, { guide, trip, result }) {
   const n = guide.moments.length, bad = result.wrong.length;
+  // Say nothing about tomorrow to a person in the 24-hour test.
+  if (app.trial) return page('result', [h('div.score', {}, tick(true), h('p.big', {}, 'Done.')), h('p', {}, 'Please give the device back.'), h('div.act', {}, h('button', { type: 'button', id: 'done', onclick: () => app.go('plan') }, 'Practise it again'))]);
   const again = result.wrong.map((k) => guide.moments[k]);
   return page('result', [
     h('div.score', {}, tick(bad === 0), h('p.big', {}, bad ? `${n - bad} of ${n} right the first time.` : `All ${n} right the first time.`)),
@@ -19,13 +22,13 @@ export function resultPage(app, { guide, trip, result }) {
 }
 
 export function verdictPage(app, { guide, trip, result, cold }) {
-  const n = guide.moments.length, wrong = result.wrong.map((k) => guide.moments[k]), go = cold && !wrong.length;
+  const n = guide.moments.length, wrong = result.wrong.map((k) => guide.moments[k]), rule = verdict({ wrong: wrong.length, cold }), go = rule === 'go';
   const alarms = guide.moments.filter((m) => m.miss?.alarm && m.miss.minutes >= 1);
   const body = go ? [h('p', {}, 'You got every turn right with no help, hours after you learned them. Keep the phone in the bag as a backup.')]
     : !cold ? [h('p', {}, wrong.length ? `${n - wrong.length} of ${n} right.` : `All ${n} right.`, ' But it is too soon to count. Memory is only tested after a gap. Try again tomorrow, before you leave.')]
       : [h('p', {}, `${n - wrong.length} of ${n} right. The rule is fixed before the test: one wrong turn means you take the phone.`)];
   return page('verdict', [
-    h('div.score', {}, tick(!wrong.length), h('p.big', {}, go ? 'Go without the phone.' : cold ? 'Take the phone today.' : wrong.length ? 'Not yet.' : 'Good so far.')),
+    h('div.score', {}, tick(!wrong.length), h('p.big', {}, { go: 'Go without the phone.', 'take the phone': 'Take the phone today.', 'not yet': 'Not yet.', 'too soon': 'Good so far.' }[rule])),
     ...body,
     wrong.length ? h('ol.moves.red', {}, wrong.map((m) => h('li', {}, h('b.num', {}, m.index + 1), h('span.what', {}, h('span.where', {}, m.where), h('span.do', {}, m.act)), m.miss?.minutes >= 1 ? h('span.cost', {}, `miss: ${Math.round(m.miss.minutes)} min`) : null))) : null,
     alarms.length ? h('div', {}, h('h2', {}, 'If you see one of these, you missed a turn'), h('ul.alarms', {}, alarms.map((m) => h('li', {}, h('b', {}, m.miss.alarm.name), ` after ${m.where}. Stop somewhere safe and turn back.`)))) : null,
@@ -90,4 +93,3 @@ function remind(app, trip, guide) {
     } }, 'Save the calendar file'));
   document.body.append(box); at.focus();
 }
-export { clear };

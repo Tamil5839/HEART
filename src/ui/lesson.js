@@ -7,7 +7,7 @@ import { ExitChoice } from './exits.js';
 import { Track, routePoints } from '../world/path.js';
 import { INK } from '../world/materials.js';
 import { Cancelled } from '../world/stage.js';
-import { callMark, exitsOf, sayMark } from '../engine/guide.js';
+import { callMark, exitsOf, makeGuide } from '../engine/guide.js';
 import { lesson as lessonSteps, decoys, costliest } from '../engine/plan.js';
 
 const TITLE = { watch: 'Watch', miss: 'Miss it', ask: 'Your turn', write: 'Write it' };
@@ -40,10 +40,10 @@ export class Lesson {
 
   // The things to look for, and how to draw them.
   #marksFor(m) {
-    const { area, stage, memory } = this, out = [];
+    const { area, stage } = this, out = [];
     for (const s of m.sights) {
-      if (out.length >= (stage.tall ? 1 : 2) || s.score < (out.length ? 0.4 : 0.14) || memory.isGone(s.mark)) continue;
-      const k = s.mark, own = memory.nameOf(k), name = own === k.name ? callMark(k) : own, b = stage.world.buildingAt(k.x, k.y, 9);
+      if (out.length >= (stage.tall ? 1 : 2) || s.score < (out.length ? 0.4 : 0.14) ) continue;
+      const k = s.mark, name = callMark(k), b = stage.world.buildingAt(k.x, k.y, 9);
       if (out.some((q) => q.b === b && b >= 0)) continue;
       const code = b >= 0 ? area.buildings.code[b] : 0, top = code >= 128 ? code - 128 : code ? code * 3.2 : 8;
       let x = k.x, y = k.y;
@@ -177,12 +177,22 @@ export class Lesson {
   #fix(m, el) {
     if (this.fixing) return;
     this.fixing = true;
-    const input = h('input', { value: this.memory.nameOf(m.mark), maxlength: 60, 'aria-label': 'Name for this landmark' });
+    const input = h('input', { value: m.mark.name, maxlength: 60, 'aria-label': 'Name for this landmark' });
     const done = () => { this.fixing = false; box.remove(); };
-    const box = h('form.fix', { onsubmit: (e) => { e.preventDefault(); const v = input.value.trim(); if (v) { this.memory.rename(m.mark, v === m.mark.name ? '' : v); m.name = v; el.firstChild.textContent = v; } done(); } },
-      h('p', {}, `The map says "${m.mark.name}". What do people call it?`), input,
-      h('div.row', {}, h('button.main', { type: 'submit' }, 'Use this name'), h('button', { type: 'button', onclick: () => { this.memory.setGone(m.mark); this.stage.unpin(el); if (m.b >= 0) this.stage.world.setMarks([]); else this.stage.world.setFlags([]); done(); } }, 'It is gone'), h('button', { type: 'button', onclick: done }, 'Close')));
+    const box = h('form.fix', { onsubmit: (e) => { e.preventDefault(); this.memory.rename(m.mark, input.value); el.firstChild.textContent = callMark(m.mark); this.#reread(); done(); } },
+      h('p', {}, `The map says "${m.mark.mapName}". What do people call it?`), input,
+      h('div.row', {}, h('button.main', { type: 'submit' }, 'Use this name'), h('button', { type: 'button', onclick: () => { this.memory.setGone(m.mark); this.stage.unpin(el); if (m.b >= 0) this.stage.world.setMarks([]); else this.stage.world.setFlags([]); this.#reread(); done(); } }, 'It is gone'), h('button', { type: 'button', onclick: done }, 'Close')));
     this.root.append(box); input.focus(); input.select();
+  }
+
+  // Use the corrected name in every text that is still to come.
+  #reread() {
+    const again = makeGuide(this.area, this.guide.route);
+    this.guide.moments.forEach((m, k) => {
+      const n = again.moments.find((q) => q.steps[0] === m.steps[0]);
+      for (const f of ['where', 'act', 'short', 'brief', 'sights', 'miss']) m[f] = n[f];
+      this.spots[k].marks = this.#marksFor(m);
+    });
   }
 
   // --- the four kinds of step
@@ -289,7 +299,7 @@ export class Lesson {
   async #askAlarm(k) {
     const m = this.guide.moments[k], own = m.miss.alarm.name;
     const other = this.guide.moments.filter((q) => q !== m && q.miss?.alarm && q.miss.alarm.name !== own).map((q) => q.miss.alarm.name);
-    const names = [...new Set([own, ...other, ...m.sights.slice(0, 2).map((s) => sayMark(s.mark.name))])].slice(0, 3).sort();
+    const names = [...new Set([own, ...other, ...m.sights.slice(0, 2).map((s) => callMark(s.mark))])].slice(0, 3).sort();
     this.caption('If you miss that turn, what tells you?');
     const pick = await this.#chips(names.map((n) => ({ text: n, right: n === own })));
     this.log.push({ alarm: true, k, right: pick.right });

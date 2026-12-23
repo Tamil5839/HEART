@@ -26,7 +26,7 @@ export function readArea(buffer) {
 
 // A place by its name. An exact name wins over a longer one that starts the same.
 export function placeNamed(area, name) {
-  const n = name.toLowerCase(), all = [...area.marks.all.map((m) => [m.x, m.y, m.name]), ...area.hoods, ...area.meta.signalNames];
+  const n = name.toLowerCase(), all = [...area.marks.all.filter((m) => !m.gone).map((m) => [m.x, m.y, m.name]), ...area.hoods, ...area.meta.signalNames];
   const p = all.find((q) => q[2].toLowerCase() === n) || all.find((q) => q[2].toLowerCase().startsWith(n));
   return p ? { x: p[0], y: p[1], name: p[2] } : null;
 }
@@ -67,7 +67,7 @@ export class Marks {
   near(x, y, max) {
     const out = [], r = Math.ceil(max / this.cell), ci = Math.floor(x / this.cell), cj = Math.floor(y / this.cell), seen = new Set();
     const take = (m) => {
-      const d = Math.max(0, Math.hypot(m.x - x, m.y - y) - m.r);
+      const d = m.gone ? Infinity : Math.max(0, Math.hypot(m.x - x, m.y - y) - m.r);
       if (d <= max && !seen.has(m.id)) { seen.add(m.id); out.push({ mark: m, dist: d }); }
     };
     for (let i = ci - r; i <= ci + r; i++) for (let j = cj - r; j <= cj + r; j++) for (const m of this.map.get(i * 100003 + j) || []) take(m);

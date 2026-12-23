@@ -16,7 +16,7 @@ const TAIL = /(,| -| \(| Bangalore| Bengaluru| Karnataka).*$/i;
 // "The Pride Hotel Bangalore" is "The Pride Hotel" to anyone who is there.
 export const sayMark = (name) => { const t = name.replace(TAIL, '').trim(); return t.length > 3 ? t : name; };
 // "Shell" alone could be anything. In Bengaluru it is the Shell petrol bunk.
-export const callMark = (mark) => { const n = sayMark(mark.name); return /gas_station|fuel|petrol/.test(mark.kind) && !/petrol|fuel|bunk|pump|station|service/i.test(n) ? `${n} petrol bunk` : n; };
+export const callMark = (mark) => { if (mark.own) return mark.name; const n = sayMark(mark.name); return /gas_station|fuel|petrol/.test(mark.kind) && !/petrol|fuel|bunk|pump|station|service/i.test(n) ? `${n} petrol bunk` : n; };
 
 export const side = (a) => (a < -30 ? 'left' : a > 30 ? 'right' : a < -8 ? 'slight left' : a > 8 ? 'slight right' : 'straight');
 

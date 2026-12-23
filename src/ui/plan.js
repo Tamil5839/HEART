@@ -15,8 +15,8 @@ export class PlanScreen {
   }
 
   #build() {
-    this.fromButton = h('button.place', { type: 'button', id: 'from', onclick: () => this.#search('from') });
-    this.toButton = h('button.place', { type: 'button', id: 'to', onclick: () => this.#search('to') });
+    this.fromButton = h('button.place', { type: 'button', id: 'from', onclick: () => this.#choose('from', 'Where do you start?') });
+    this.toButton = h('button.place', { type: 'button', id: 'to', onclick: () => this.#choose('to', 'Where do you go?') });
     this.due = h('div.due');
     this.sentence = h('p.sentence', { 'aria-live': 'polite' });
     this.sum = h('p.sum');
@@ -75,7 +75,8 @@ export class PlanScreen {
       }
     }
     this.root.classList.remove('busy');
-    if (!got.length || got[0].dist < 60) { this.options = null; this.sentence.textContent = 'No route found between these two places.'; this.sum.textContent = 'Move a pin to a road inside the map.'; clear(this.list); this.go.hidden = true; this.app.map.set('route', null); return; }
+    if (!got.length || got[0].dist < 60) { this.options = null; this.sentence.textContent = 'No route found between these two places.'; this.sum.textContent = 'Move a pin to a road inside the map.'; clear(this.list); this.go.hidden = true; this.root.classList.add('none'); Object.assign(this.app.map.layers, { grey: null, numbers: [], hot: null }); this.app.map.set('route', null); return; }
+    this.root.classList.remove('none');
     this.options = best(got.map((r) => Object.assign(r, { fresh: fresh(r, known) })));
     this.guides = [];
     const n = this.options.length;
@@ -129,23 +130,14 @@ export class PlanScreen {
   #dueNote() {
     const { memory } = this.app, now = memory.now();
     clear(this.due);
-    const t = memory.data.trips.find((q) => !q.check?.cold && q.guideFor);
+    const t = memory.data.trips.find((q) => !q.check?.cold && q.sentence);
     if (!t) return;
     const cold = memory.isCold(t), ready = new Date(t.learnedAt + 8 * 3600e3);
     this.due.append(h('p', {}, h('b', {}, cold ? 'Cold check ready. ' : 'Learned. '), `${t.from.name} to ${t.to.name}. `, cold ? 'Do it before you leave.' : `The check counts from ${ready.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}${now && ready.getDate() !== new Date(now).getDate() ? ' tomorrow' : ''}.`),
       h('button.main', { type: 'button', id: 'cold', onclick: () => this.app.coldCheck(t) }, cold ? 'Start the check' : 'Try it now'));
   }
 
-  // --- choosing a place
-  #search(which) {
-    const { app } = this, input = h('input', { type: 'search', placeholder: 'A landmark, junction or neighbourhood', 'aria-label': 'Search', autocomplete: 'off' });
-    const out = h('ul.found'), box = h('div.sheet.search', { role: 'dialog', 'aria-label': which === 'from' ? 'Choose the start' : 'Choose the end' });
-    const close = () => box.remove();
-    const choose = (p) => { close(); app.trip = { ...app.trip, [which]: p }; this.#names(); this.plan({ fit: true }); };
-    const show = () => clear(out).append(...app.find(input.value).map((p) => h('li', {}, h('button', { type: 'button', onclick: () => choose(p) }, h('b', {}, p.name), h('span', {}, p.about)))));
-    input.addEventListener('input', show);
-    box.append(h('div.sheet-head', {}, h('h2', {}, which === 'from' ? 'Where do you start?' : 'Where do you go?'), h('button.round', { type: 'button', 'aria-label': 'Close', onclick: close }, icon('close'))), input, out, h('p.small', {}, 'You can also drag the Start and End pins on the map.'));
-    box.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); if (e.key === 'Enter') out.querySelector('button')?.click(); });
-    document.body.append(box); show(); input.focus();
+  #choose(which, title) {
+    this.app.choosePlace(title, (p) => { this.app.trip = { ...this.app.trip, [which]: p }; this.#names(); this.plan({ fit: true }); }, 'You can also drag the Start and End pins on the map.');
   }
 }
