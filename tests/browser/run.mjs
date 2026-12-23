@@ -21,6 +21,7 @@ const tests = {
     assert.match(await text(p, '.sum'), /^4 things to remember, 11\.0 km, about 31 minutes\. The fastest way has 9 and saves about a minute\.$/);
     assert.equal(await p.locator('.moves li').count(), 4); assert.match(await text(p, '#learn'), /Learn these 4 in 90 seconds/);
     assert.match(await text(p, '#plan-page'), /not live traffic/);
+    assert.ok(await p.evaluate(() => { const b = document.getElementById('learn').getBoundingClientRect(); return b.top > 0 && b.bottom <= innerHeight; }), 'the main button is in view without scrolling');
   }],
   'plan: the ruler trades minutes for things, by keyboard too': [DESK, async (p, o) => {
     await o.open(); await p.focus('#ruler'); await p.keyboard.press('Home');
