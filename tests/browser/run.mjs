@@ -70,6 +70,18 @@ const tests = {
     assert.match(await text(p, '.result'), /3 of 4 right the first time/); assert.match(await text(p, '.result'), /The one to watch is KH Circle: right/);
     assert.equal(await known(p), 0, 'practice alone is not knowledge'); assert.equal(await p.evaluate(() => app.memory.moves.length), 4);
   }],
+  'lesson: the line on the road is never hidden under a flyover': [DESK, async (p, o) => {
+    for (const trip of ['', '#trip=12.94346,77.576827,National College;12.978408,77.640398,Sony Centre']) {
+      await p.goto('about:blank'); await o.open(FAST + trip); await p.click('#learn'); await ride(p, { stopAt: (s) => s.step === 'watch' });
+      const r = await p.evaluate(() => { // compare each point of the line with every flyover surface at that place
+        const { decks, pens } = app.stage.world, q = pens.route.geometry.attributes.position, mid = (f, i) => (q[f](i) + q[f](i + 1)) / 2; let high = 0, hidden = 0;
+        for (let i = 0; i < q.count; i += 2) { const x = mid('getX', i), y = -mid('getZ', i), z = mid('getY', i); if (z < 0.3) continue; high++;
+          if (decks.some((d) => { let best = d.half, top = -1; d.line.forEach(([bx, by, bz = 0], k) => { if (!k) return; const [ax, ay, az = 0] = d.line[k - 1], dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1))), m = Math.hypot(ax + dx * t - x, ay + dy * t - y); if (m < best) { best = m; top = az + (bz - az) * t; } }); return top > z && top < z + 1; })) hidden++; }
+        return { high, hidden };
+      });
+      assert.ok(r.high > 20, `only ${r.high} points on flyovers`); assert.equal(r.hidden, 0, `${r.hidden} of ${r.high} points are hidden`);
+    }
+  }],
   'lesson: by keyboard only': [DESK, async (p, o) => {
     await o.open(FAST); await p.focus('#learn'); await p.keyboard.press('Enter'); await ride(p, { keys: true }); assert.match(await text(p, '.result'), /All 4 right the first time/);
   }],

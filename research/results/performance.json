@@ -1,0 +1,38 @@
+{
+ "load, this machine, no limits": {
+  "shown": 829,
+  "done": 833,
+  "MB": 2.74,
+  "heapMB": 68
+ },
+ "load, processor 4x slower, 9 Mbit/s and 60 ms": {
+  "shown": 5829,
+  "done": 5836,
+  "MB": 2.74,
+  "heapMB": 77
+ },
+ "lesson, this machine": {
+  "frames": 331,
+  "medianMs": 1.2,
+  "p95Ms": 7.1,
+  "over16ms": "0.3 %",
+  "longestMs": 26,
+  "heapMB": 109,
+  "lastFrame": {
+   "draws": 53,
+   "triangles": 91218
+  }
+ },
+ "lesson, processor 4x slower": {
+  "frames": 312,
+  "medianMs": 4.9,
+  "p95Ms": 16.9,
+  "over16ms": "5.1 %",
+  "longestMs": 149,
+  "heapMB": 97,
+  "lastFrame": {
+   "draws": 53,
+   "triangles": 91218
+  }
+ }
+}

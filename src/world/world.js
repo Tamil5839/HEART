@@ -256,13 +256,20 @@ export class World {
     return best;
   }
 
+  // Pieces of a flyover overlap where they join. Put a line on the highest one.
+  #onTop(p) {
+    let z = p[2];
+    if (z > 0.25) for (const d of this.decks) if (inBox(d.box, p[0], p[1], d.half)) { const q = nearest(d.line, p[0], p[1]); if (q.dist < d.half && q.z > z && q.z < p[2] + 1) z = q.z; }
+    return z === p[2] ? p : [p[0], p[1], z];
+  }
+
   // A line on the road, kept under a name. style 1 = highlighter.
   setPen(points, name, color = INK.ink, half = 0.36, style = 0) {
     const old = this.pens?.[name];
     if (old) { this.scene.remove(old); old.geometry.dispose(); old.material.dispose(); delete this.pens[name]; }
     if (!points || points.length < 2) return null;
     const b = new Builder(['aPen']);
-    strip(b, points, half, { up: 0.05, extra: (q, s, side, nx, ny) => q.extra.aPen.push(s, side, nx * side, -ny * side) });
+    strip(b, points.map((p) => this.#onTop(p)), half, { up: 0.05, extra: (q, s, side, nx, ny) => q.extra.aPen.push(s, side, nx * side, -ny * side) });
     const mesh = this.#add(this.scene, b.geometry({ aPen: 4 }), penMaterial(color, style), style ? 19 : 20);
     mesh.frustumCulled = false;
     (this.pens ||= {})[name] = mesh;
@@ -349,9 +356,11 @@ function ramp(b, flat, half, joined) {
   const nor = (x, y, z) => (q) => q.extra.normal.push(x, y, z);
   strip(b, line, half, { extra: nor(0, 1, 0) });
   for (const side of [-1, 1]) {
+    const out = (i) => { const p = line[i - 1], q = line[i], L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [((q[1] - p[1]) / L) * side, (-(q[0] - p[0]) / L) * side]; };
+    const open = line.map((q, i) => { if (!i) return true; const p = line[i - 1], [nx, ny] = out(i); return joined((p[0] + q[0]) / 2 + nx * half, (p[1] + q[1]) / 2 + ny * half, (p[2] + q[2]) / 2); });
     for (let i = 1; i < line.length; i++) {
-      const p = line[i - 1], q = line[i], L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
-      const nx = ((q[1] - p[1]) / L) * side, ny = (-(q[0] - p[0]) / L) * side;
+      if (open[i] || (line.length > 3 && open[i - 1] && (open[i + 1] ?? true))) continue; // no wall where pieces join, and no loose scrap of wall
+      const p = line[i - 1], q = line[i], [nx, ny] = out(i);
       const wall = (lo0, hi0, lo1, hi1, off) => {
         const k = b.n, ax = p[0] + nx * off, ay = p[1] + ny * off, bx = q[0] + nx * off, by = q[1] + ny * off;
         b.pos.push(ax, lo0, -ay, bx, lo1, -by, bx, hi1, -by, ax, hi0, -ay);
@@ -359,7 +368,6 @@ function ramp(b, flat, half, joined) {
         b.idx.push(k, k + 1, k + 2, k, k + 2, k + 3);
       };
       const lo = (z) => (z > 4 ? z - 1.1 : 0);
-      if (joined((p[0] + q[0]) / 2 + nx * half, (p[1] + q[1]) / 2 + ny * half, (p[2] + q[2]) / 2)) continue;
       wall(lo(p[2]), p[2] + 0.75 * Math.min(1, p[2]), lo(q[2]), q[2] + 0.75 * Math.min(1, q[2]), half);
     }
   }
