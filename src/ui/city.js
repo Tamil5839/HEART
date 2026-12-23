@@ -34,6 +34,7 @@ export class CityScreen {
       h('header.head', {}, h('button.round', { type: 'button', 'aria-label': 'Back', id: 'back', onclick: () => app.go('plan') }, icon('back')), h('h1.brand', {}, 'My city')),
       h('p.big', {}, h('b.huge', {}, n), ` of ${t.total} neighbourhoods are ${this.allow === 0 ? 'open to you with nothing new to learn' : `at most ${this.allow} new ${this.allow === 1 ? 'turn' : 'turns'} away`}.`),
       h('div.seg', { role: 'group', 'aria-label': 'New turns allowed' }, [0, 1, 2, 3].map((k) => h('button', { type: 'button', 'aria-pressed': String(k === this.allow), onclick: () => { this.allow = k; this.#draw(); } }, k === 0 ? 'Nothing new' : `${k} new`))),
+      memory.rides.count ? h('p', { id: 'rides' }, `Rides without the phone: ${memory.rides.count}. Turns missed: ${memory.rides.missed} of ${memory.rides.turns}.`) : '',
       h('p', {}, 'Counted from ', h('button.place.inline', { type: 'button', id: 'home', onclick: () => this.#pickHome() }, this.home.name), '.'),
       h('h2', {}, 'Ink what you know already'),
       h('p', {}, 'Paint the parts of the city that you can ride without help. Routes will then prefer them, because they cost you nothing to remember.'),

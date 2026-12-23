@@ -130,6 +130,21 @@ test('knowledge survives a reload, and a known trip becomes free', () => {
   const r = findRoute(g, at(A), at(B), { price: 60, known: n.knower });
   assert.ok(r.moments.every((q) => q.steps.every((s) => n.known(0, s.exit.d, s.d) === 1)));
 });
+test('every turn in the area can be learned and found again, also on a map with other numbers', () => {
+  const R = rng(8), goals = hoodGoals(area), turns = new Map();
+  for (let i = 0; i < 5; i++) for (const k of territory(area, goals[Math.floor(R() * goals.length)].at, () => 0).keys) turns.set(`${k.from}>${k.exit}`, k);
+  const all = [...turns.values()], disk = shelf(), m = new Memory(area, disk, () => 1e12);
+  assert.ok(all.length > 500);
+  m.save = () => true; for (const k of all) { const q = { steps: [{ d: k.from, exit: { d: k.exit } }], where: '', short: '' }; m.answer(q, true, { cold: true }); }
+  for (const k of all) assert.equal(m.known(0, k.exit, k.from), 1, `${k.from}>${k.exit}`);
+  for (const q of m.moves) { q.map = 'older map'; q.in = q.out = -1; }
+  delete m.save; m.save(); const n = new Memory(area, disk, () => 1e12), found = all.filter((k) => n.known(0, k.exit, k.from) === 1).length;
+  assert.ok(found / all.length > 0.99, `${found} of ${all.length}`);
+});
+test('flyover and "stay below" at one junction are two separate things', () => {
+  const m = new Memory(area, shelf(), () => 1e12), s = guide.moments[1].steps[0], below = s.J.exits.find((x) => x !== s.exit && x.kind === 'below');
+  assert.ok(below); m.answer(guide.moments[1], true, { cold: true }); assert.equal(m.known(0, s.exit.d, s.d), 1); assert.equal(m.known(0, below.d, s.d), 0);
+});
 test('the same turn from another side counts half', () => {
   let now = 1e12; const m = new Memory(area, shelf(), () => now), q = guide.moments[2], s = q.steps[0];
   m.answer(q, true); now += COLD; m.answer(q, true, { cold: true });
@@ -162,6 +177,10 @@ test('a corrected landmark name is used everywhere, and a landmark that is gone 
   new Memory(area, disk); assert.equal(mark.name, 'Kote High School'); // after a reload
   m.setGone(mark); const again = makeGuide(area, easy); assert.ok(!again.moments.some((q) => q.where === map || q.sights.some((s) => s.mark === mark) || q.miss?.alarm?.mark === mark));
   m.wipe(); assert.equal(mark.name, map); assert.equal(makeGuide(area, easy).moments[k].where, 'Fort High School');
+});
+test('a real ride counts: good turns go up, a missed one goes back to pencil', () => {
+  const m = new Memory(area, shelf(), () => 1e12); m.learned({ id: 't', from: A, to: B, sentence: guide.sentence, route: saveRoute(g, easy) }, 0);
+  m.rode('t', guide.moments, [2]); assert.equal(m.inked.length, 3); assert.deepEqual(m.rides, { count: 1, turns: 4, missed: 1 }); assert.equal(m.data.rides[0].missed[0], 'KH Circle'); assert.ok(m.trip('t').rode);
 });
 test('damaged saved data does not break the app', () => {
   const disk = shelf(); disk.m['by-heart-1'] = '{oops'; assert.equal(new Memory(area, disk).moves.length, 0);

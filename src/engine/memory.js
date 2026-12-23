@@ -1,9 +1,10 @@
 // What this person knows. Kept only on this device.
 //
-// A learned move is "arriving here from there, go this way". It is stored by
-// position and heading, not by map row, so that it survives a map update.
+// A learned move is "arriving here from there, go this way". It is stored with
+// its position and headings, so that it can be found again on a newer map.
 
 import { norm180, pointAt } from './graph.js';
+import { mapId } from './route.js';
 
 const CELL = 100; // metres, for areas that the person says they know already
 const HOUR = 3600e3, DAY = 24 * HOUR;
@@ -19,7 +20,7 @@ export class Memory {
     let d = null;
     try { d = JSON.parse(store?.getItem(key) || 'null'); } catch { d = null; }
     this.data = d && d.v === 1 ? d : blank();
-    this.#index(); this.#names();
+    this.#moveToThisMap(); this.#index(); this.#names();
   }
 
   save() { try { this.store?.setItem(this.key, JSON.stringify(this.data)); return true; } catch { return false; } }
@@ -29,7 +30,7 @@ export class Memory {
   id(inD, outD) {
     const g = this.area.graph, p = g.line(inD).at(-1), q = pointAt(g.line(outD), Math.min(15, g.len(outD) / 2));
     const r = (v) => Math.round(v);
-    return { key: `${r(p[0] / 8)},${r(p[1] / 8)},${r(((g.hIn[inD] + 360) % 360) / 20)}>${r(((g.hOut[outD] + 360) % 360) / 20)}`, x: r(p[0]), y: r(p[1]), hin: r(g.hIn[inD]), ox: r(q[0]), oy: r(q[1]), hout: r(g.hOut[outD]) };
+    return { key: `${inD}>${outD}`, map: mapId(g), in: inD, out: outD, x: r(p[0]), y: r(p[1]), hin: r(g.hIn[inD]), ox: r(q[0]), oy: r(q[1]), hout: r(g.hOut[outD]) };
   }
 
   // Record one answer. `cold` answers move a memory up or down a level.
@@ -62,16 +63,38 @@ export class Memory {
 
   #index() {
     this.cells = new Set(this.data.cells || []);
-    // Match stored moves to rows of the present map.
-    const g = this.area.graph, S = this.area.snapper;
-    this.byExit = new Map(); // out edge -> [{in heading, level, x, y}]
+    this.byExit = new Map(); // out edge -> learned moves
+    const here = mapId(this.area.graph);
     for (const m of Object.values(this.data.moves)) {
-      const hit = S.snap(m.ox, m.oy, 14, (e) => [2 * e, 2 * e + 1].some((d) => g.legal(d) && Math.abs(norm180(g.headingNear(d, m.ox, m.oy) - m.hout)) < 35));
-      if (!hit) continue;
-      const d = [2 * hit.edge, 2 * hit.edge + 1].filter((q) => g.legal(q)).sort((a, b) => Math.abs(norm180(g.headingNear(a, m.ox, m.oy) - m.hout)) - Math.abs(norm180(g.headingNear(b, m.ox, m.oy) - m.hout)))[0];
-      if (!this.byExit.has(d)) this.byExit.set(d, []);
-      this.byExit.get(d).push(m);
+      if (m.map !== here) continue; // not found on this map, kept for a later one
+      if (!this.byExit.has(m.out)) this.byExit.set(m.out, []);
+      this.byExit.get(m.out).push(m);
     }
+  }
+
+  // After a map update the same turn has other numbers. Find it by its place
+  // and its two headings.
+  #moveToThisMap() {
+    const g = this.area.graph, here = mapId(g), old = Object.values(this.data.moves).filter((m) => m.map !== here);
+    if (!old.length) return;
+    const ends = new Map(), cell = (x, y) => `${Math.floor(x / 40)},${Math.floor(y / 40)}`;
+    for (let d = 0; d < 2 * g.E; d++) if (g.legal(d)) { const p = g.end(d), k = cell(p[0], p[1]); if (!ends.has(k)) ends.set(k, []); ends.get(k).push(d); }
+    for (const m of old) {
+      let best = null;
+      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const d of ends.get(cell(m.x + i * 40, m.y + j * 40)) || []) {
+        const p = g.end(d), far = Math.hypot(p[0] - m.x, p[1] - m.y), bend = Math.abs(norm180(g.hIn[d] - m.hin));
+        if (far > 25 || bend > 35) continue;
+        for (const x of g.junction(d).exits) {
+          const q = pointAt(g.line(x.d), Math.min(15, g.len(x.d) / 2)), off = far + bend / 3 + Math.hypot(q[0] - m.ox, q[1] - m.oy) + Math.abs(norm180(g.hOut[x.d] - m.hout)) / 3;
+          if (off < 40 && (!best || off < best.off)) best = { off, d, out: x.d };
+        }
+      }
+      if (!best) continue;
+      const key = Object.keys(this.data.moves).find((k) => this.data.moves[k] === m), id = this.id(best.d, best.out);
+      delete this.data.moves[key]; Object.assign(m, id);
+      if (!(this.data.moves[id.key]?.level > m.level)) this.data.moves[id.key] = m;
+    }
+    this.save();
   }
 
   // 1 = passed a cold check. Half for the same turn from another side: you know
@@ -85,7 +108,7 @@ export class Memory {
     let best = 0;
     for (const m of list) {
       if (m.level < 1) continue;
-      const same = Math.abs(norm180(g.hIn[inD] - m.hin)) < 35 && Math.hypot(p[0] - m.x, p[1] - m.y) < 45;
+      const same = m.in === inD || (Math.abs(norm180(g.hIn[inD] - m.hin)) < 35 && Math.hypot(p[0] - m.x, p[1] - m.y) < 45);
       best = Math.max(best, same ? 1 : 0.5);
     }
     return best;
@@ -98,11 +121,19 @@ export class Memory {
   trip(id) { return this.data.trips.find((t) => t.id === id); }
   learned(trip, score) {
     const t = this.trip(trip.id) || (this.data.trips.unshift({ id: trip.id }), this.data.trips[0]);
-    Object.assign(t, trip, { learnedAt: this.now(), score, check: null });
+    Object.assign(t, trip, { learnedAt: this.now(), score, check: null, rode: null });
     this.data.trips = this.data.trips.slice(0, 40); this.save();
     return t;
   }
   checked(id, wrong, cold) { const t = this.trip(id); if (t) { t.check = { at: this.now(), wrong, cold }; this.save(); } return t; }
+  // What happened on the real road. It counts like a cold check, and it is the
+  // only proof that matters. missed = numbers of the turns that went wrong.
+  rode(id, moments, missed) {
+    moments.forEach((m, k) => this.answer(m, !missed.includes(k), { cold: true }));
+    const t = this.trip(id); if (t) t.rode = this.now();
+    (this.data.rides ||= []).push({ at: this.now(), id, of: moments.length, missed: missed.map((k) => moments[k].where) }); this.save();
+  }
+  get rides() { const r = this.data.rides || []; return { count: r.length, turns: r.reduce((n, q) => n + q.of, 0), missed: r.reduce((n, q) => n + q.missed.length, 0) }; }
   isCold(trip) { return Boolean(trip?.learnedAt) && this.now() - trip.learnedAt >= COLD; }
 
   // --- the user's own names for landmarks. They win everywhere: in the list,

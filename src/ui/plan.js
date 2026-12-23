@@ -2,7 +2,7 @@
 
 import { h, clear, icon, mins, kms, things } from './dom.js';
 import { PRICES, best, pick, fresh } from '../engine/plan.js';
-import { findRoute, snapBoth } from '../engine/route.js';
+import { findRoute, openRoute, snapBoth } from '../engine/route.js';
 import { makeGuide } from '../engine/guide.js';
 import { filmSheet } from '../film.js';
 
@@ -127,14 +127,27 @@ export class PlanScreen {
   #hot(k) { this.app.map.set('hot', k); this.list.querySelectorAll('li').forEach((li, i) => li.classList.toggle('hot', i === k)); this.list.children[k]?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
   #start() { this.app.learn(this.guide(this.index), { id: this.tripId(), mode: this.go.dataset.mode }); }
 
+  // The next step for a learned trip: the cold check, then the real ride.
   #dueNote() {
-    const { memory } = this.app, now = memory.now();
+    const { memory } = this.app, now = memory.now(), way = (t) => `${t.from.name} to ${t.to.name}. `;
     clear(this.due);
-    const t = memory.data.trips.find((q) => !q.check?.cold && q.sentence);
+    const t = memory.data.trips.find((q) => q.sentence && !(q.check?.cold && q.rode) && !(q.check?.cold && q.id === this.skip));
     if (!t) return;
+    if (t.check?.cold) { this.#askRide(t, way(t)); return; }
     const cold = memory.isCold(t), ready = new Date(t.learnedAt + 8 * 3600e3);
-    this.due.append(h('p', {}, h('b', {}, cold ? 'Cold check ready. ' : 'Learned. '), `${t.from.name} to ${t.to.name}. `, cold ? 'Do it before you leave.' : `The check counts from ${ready.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}${now && ready.getDate() !== new Date(now).getDate() ? ' tomorrow' : ''}.`),
+    this.due.append(h('p', {}, h('b', {}, cold ? 'Cold check ready. ' : 'Learned. '), way(t), cold ? 'Do it before you leave.' : `The check counts from ${ready.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}${ready.getDate() !== new Date(now).getDate() ? ' tomorrow' : ''}.`),
       h('button.main', { type: 'button', id: 'cold', onclick: () => this.app.coldCheck(t) }, cold ? 'Start the check' : 'Try it now'));
+  }
+
+  // The real road is the real test.
+  #askRide(t, way) {
+    const { memory, area } = this.app, r = openRoute(area.graph, t.route), g = r && makeGuide(area, r);
+    if (!g) return;
+    const save = (missed) => { memory.rode(t.id, g.moments, missed); this.options = null; this.enter(); };
+    const list = h('div.chips', { hidden: true }, g.moments.map((m, k) => h('button.chip', { type: 'button', 'aria-pressed': 'false', 'data-k': k, onclick: (e) => { const b = e.currentTarget, on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(on)); b.classList.toggle('no', on); done.disabled = !list.querySelector('.no'); } }, `${m.where}: ${m.brief}`)));
+    const done = h('button.main', { type: 'button', id: 'rode-save', hidden: true, disabled: true, onclick: () => save([...list.querySelectorAll('.no')].map((b) => Number(b.dataset.k))) }, 'Save');
+    const first = h('div.row', {}, h('button.main', { type: 'button', id: 'rode-well', onclick: () => save([]) }, 'Every turn right'), h('button', { type: 'button', id: 'rode-missed', onclick: () => { first.hidden = true; list.hidden = done.hidden = false; } }, 'I missed a turn'), h('button.quiet', { type: 'button', id: 'rode-later', onclick: () => { this.skip = t.id; this.#dueNote(); } }, 'Not yet'));
+    this.due.append(h('p', {}, h('b', {}, 'Did you ride it? '), way, 'The road is the real test.'), first, list, done);
   }
 
   #choose(which, title) {

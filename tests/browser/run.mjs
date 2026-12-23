@@ -84,7 +84,9 @@ const tests = {
     assert.ok(soon.every((s) => s.step === 'ask'), 'no help'); assert.match(await text(p, '.verdict'), /Good so far\.[\s\S]*too soon to count/); assert.equal(await known(p), 0);
     await later(p, 20); await p.click('#done'); await ready(p); assert.match(await text(p, '.due'), /Cold check ready/);
     await p.click('#cold'); await ride(p); assert.match(await text(p, '.verdict'), /Go without the phone\./); assert.match(await text(p, '.verdict'), /Old Airport Road after Domlur Flyover/); assert.equal(await known(p), 4);
-    await p.click('#see-city'); assert.match(await text(p, '#city-page'), /^[\s\S]*13 of 164 neighbourhoods are at most 1 new turn away/); assert.match(await text(p, '#city-page'), /Turns you know \(4\)/);
+    await p.click('#done'); await ready(p); assert.match(await text(p, '.due'), /Did you ride it\?/); await p.click('#rode-missed'); assert.equal(await p.isDisabled('#rode-save'), true); await p.click('.due .chip[data-k="1"]'); await p.click('#rode-save'); await ready(p);
+    assert.equal(await known(p), 3); assert.equal(await p.locator('.due p').count(), 0); await p.click('#open-city'); assert.match(await text(p, '#rides'), /Rides without the phone: 1\. Turns missed: 1 of 4/);
+    await p.evaluate(() => { const g = app.last.guide; app.memory.answer(g.moments[1], true, { cold: true }); app.go('city'); }); assert.match(await text(p, '#city-page'), /^[\s\S]*13 of 164 neighbourhoods are at most 1 new turn away/); assert.match(await text(p, '#city-page'), /Turns you know \(4\)/);
     await p.reload(); await ready(p); assert.equal(await known(p), 4); assert.equal(await p.locator('.moves li.ink').count(), 4); assert.match(await text(p, '#learn'), /Check that you still know it/); assert.equal(await p.locator('.due p').count(), 0);
   }],
   'check: one wrong turn means take the phone': [DESK, async (p, o) => {
