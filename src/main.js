@@ -3,7 +3,7 @@ import '@fontsource/kalam/latin-700.css';
 import '@fontsource-variable/hanken-grotesk/wght.css';
 import './ui/style.css';
 import { inflate } from './engine/pack.js';
-import { readArea } from './engine/area.js';
+import { placeNamed, readArea } from './engine/area.js';
 import { Memory } from './engine/memory.js';
 import { sayMark, say } from './engine/guide.js';
 import { MapView } from './ui/map.js';
@@ -21,7 +21,7 @@ class App {
   constructor(area) {
     this.area = area; this.memory = new Memory(area); this.voice = new Voice(this.memory);
     this.places = this.#places();
-    this.trip = { from: this.#start('Sony Centre Signal'), to: this.#start('National College metro') };
+    this.trip = this.#linked() || { from: this.#start('Sony Centre Signal'), to: this.#start('National College metro') };
     this.map = new MapView($('map'), area);
     this.plan = new PlanScreen(this); this.city = new CityScreen(this);
     $('map-tools').append(h('button.round', { type: 'button', 'aria-label': 'Zoom in', onclick: () => this.map.zoomBy(1.6) }, '+'), h('button.round', { type: 'button', 'aria-label': 'Zoom out', onclick: () => this.map.zoomBy(1 / 1.6) }, '−'));
@@ -38,10 +38,17 @@ class App {
     for (const m of this.area.marks.all) add(m.x, m.y, m.name, m.kind.replace(/_/g, ' '), m.weight + 1);
     return out;
   }
-  #start(name) { const p = this.places.find((q) => q.key.startsWith(name.toLowerCase())) || this.places[0]; return { x: p.x, y: p.y, name: p.name }; }
+  #start(name) { return placeNamed(this.area, name) || this.places[0]; }
+  // A trip can come in the address: #trip=lat,lon,name;lat,lon,name
+  #linked() {
+    const m = /[#&]trip=([^&]+)/.exec(location.hash);
+    if (!m) return null;
+    const ends = m[1].split(';').map((t) => { const [lat, lon, name] = t.split(','), [x, y] = this.area.toXY(Number(lat), Number(lon)); return { x, y, name: decodeURIComponent(name || 'Pin on the map').slice(0, 60) }; });
+    return ends.length === 2 && ends.every((p) => Number.isFinite(p.x) && this.area.snapper.snap(p.x, p.y, 300)) ? { from: ends[0], to: ends[1] } : null;
+  }
   find(text) {
     const q = text.trim().toLowerCase();
-    if (!q) return ['Sony Centre Signal', 'National College metro', 'Cubbon Park', 'Koramangala', 'Jayanagar', 'Shivajinagar'].map((n) => this.places.find((p) => p.key.startsWith(n.toLowerCase()))).filter(Boolean);
+    if (!q) return ['Sony Centre Signal', 'National College metro', 'Cubbon Park', 'Koramangala', 'Basavanagudi', 'Shivajinagar'].map((n) => { const s = placeNamed(this.area, n); return s && (this.places.find((p) => p.name === s.name) || { ...s, about: '' }); }).filter(Boolean);
     const words = q.split(/\s+/);
     return this.places.map((p) => { const i = p.key.indexOf(q), all = words.every((w) => p.key.includes(w)); return { p, s: (i === 0 ? 6 : i > 0 && /\W/.test(p.key[i - 1]) ? 4 : i > 0 ? 2 : all ? 1.5 : 0) + (i >= 0 || all ? p.w - p.key.length / 80 : 0) }; })
       .filter((r) => r.s >= 1.5).sort((a, b) => b.s - a.s).slice(0, 8).map((r) => r.p);
@@ -118,7 +125,7 @@ async function boot() {
     const bytes = inline ? Uint8Array.from(atob(inline.textContent), (c) => c.charCodeAt(0)) : new Uint8Array(await (await fetch('./area.bin.gz')).arrayBuffer());
     inline?.remove();
     const area = readArea(await inflate(bytes));
-    await document.fonts.ready;
+    await Promise.all([400, 700].map((w) => document.fonts.load(`${w} 14px Kalam`))); // the canvas map needs them
     const app = window.app = new App(area);
     app.speed = Number(new URLSearchParams(location.search).get('speed')) || 1; // for tests
     app.go('plan'); $('boot').remove();

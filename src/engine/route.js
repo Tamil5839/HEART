@@ -205,7 +205,7 @@ export function reach(g, a, goals, opts = {}) {
       if (x.mem >= 0.4) moves.push({ cluster: J.cluster, from: prev[d], exit: d, know: Number(known(J.cluster, d, prev[d])) });
     }
     moves.reverse();
-    return { goal, secs, moves, fresh: moves.filter((m) => m.know < 1).length };
+    return { goal, secs, cost: dist[end], moves, fresh: moves.filter((m) => m.know < 1).length };
   });
 }
 

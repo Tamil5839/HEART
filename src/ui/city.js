@@ -2,9 +2,9 @@
 
 import { h, clear, icon, mins, kms } from './dom.js';
 import { ExitChoice } from './exits.js';
-import { hoodGoals, singleMove, territory } from '../engine/city.js';
+import { hoodGoals, territory } from '../engine/city.js';
 import { findRoute, snapBoth } from '../engine/route.js';
-import { describeMoment, exitsOf, makeGuide, say } from '../engine/guide.js';
+import { exitsOf, makeGuide } from '../engine/guide.js';
 import { Track, routePoints } from '../world/path.js';
 import { INK } from '../world/materials.js';
 
@@ -28,18 +28,19 @@ export class CityScreen {
     const { t, app } = this, { memory, map, area } = app;
     if (!t) { clear(this.root).append(h('p', {}, 'Home is outside the map.')); return; }
     const n = t.within(this.allow), key = t.keys[0], inked = memory.inked, learned = memory.moves.filter((m) => m.level < 1);
-    const move = key ? describeMoment(area, singleMove(area.graph, key.from, key.exit), oneMoment(area.graph, key)) : null;
+    this.keyGuide = key ? this.#guideFor(key) : null;
+    const move = this.keyGuide?.moments[0] || null;
     clear(this.root).append(
       h('header.head', {}, h('button.round', { type: 'button', 'aria-label': 'Back', id: 'back', onclick: () => app.go('plan') }, icon('back')), h('h1.brand', {}, 'My city')),
       h('p.big', {}, h('b.huge', {}, n), ` of ${t.total} neighbourhoods are ${this.allow === 0 ? 'open to you with nothing new to learn' : `at most ${this.allow} new ${this.allow === 1 ? 'turn' : 'turns'} away`}.`),
       h('div.seg', { role: 'group', 'aria-label': 'New turns allowed' }, [0, 1, 2, 3].map((k) => h('button', { type: 'button', 'aria-pressed': String(k === this.allow), onclick: () => { this.allow = k; this.#draw(); } }, k === 0 ? 'Nothing new' : `${k} new`))),
-      h('p', {}, 'Counted from ', h('button.place.inline', { type: 'button', id: 'home', onclick: () => app.plan.constructor && this.#pickHome() }, this.home.name), '.'),
+      h('p', {}, 'Counted from ', h('button.place.inline', { type: 'button', id: 'home', onclick: () => this.#pickHome() }, this.home.name), '.'),
       h('h2', {}, 'Ink what you know already'),
       h('p', {}, 'Paint the parts of the city that you can ride without help. Routes will then prefer them, because they cost you nothing to remember.'),
       h('div.tools', {}, h('button', { type: 'button', id: 'pen', 'aria-pressed': String(this.tool === 'pen'), onclick: () => this.#tool('pen') }, icon('pen'), 'Pen'), h('button', { type: 'button', id: 'rubber', 'aria-pressed': String(this.tool === 'rubber'), onclick: () => this.#tool('rubber') }, icon('rubber'), 'Rubber')),
       move ? h('div.key', {}, h('h2', {}, 'The best turn to learn next'), h('p.sentence', {}, `${move.where}: ${move.brief}`),
         h('p', {}, `It is on the way to ${key.hoods.length} of the ${t.total} neighbourhoods, more than any other turn that you do not know yet. For example ${key.hoods.slice(0, 3).join(', ')}.`),
-        h('div.act', {}, h('button.main', { type: 'button', id: 'learn-key', onclick: () => this.#learnKey(key) }, 'Learn this one turn'))) : null,
+        h('div.act', {}, h('button.main', { type: 'button', id: 'learn-key', onclick: () => app.learn(this.keyGuide, { id: null, single: true }) }, 'Learn this one turn'))) : null,
       h('h2', {}, 'Get lost on purpose'),
       h('p', {}, `We drop you at a random junction. You say which way ${this.app.trip.to.name} is. The score is the time you would lose.`),
       h('div.act', {}, h('button', { type: 'button', id: 'drop', onclick: () => app.drop() }, 'Drop me somewhere')),
@@ -65,18 +66,17 @@ export class CityScreen {
     app.choosePlace('Where is home?', (p) => { app.memory.data.settings.home = { x: p.x, y: p.y, name: p.name }; app.memory.save(); this.#work(); });
   }
 
-  // A short practice trip through just one junction, with a run-up.
-  #learnKey(key) {
-    const { area } = this.app, g = area.graph, from = this.t.rows.find((r) => r.moves?.some((m) => m.from === key.from && m.exit === key.exit));
-    const a = snapBoth(area.snapper, this.home.x, this.home.y, 400), whole = findRoute(g, a, from.goal.at, { price: 60, known: this.app.memory.knower });
-    const guide = makeGuide(area, whole), k = guide.moments.findIndex((m) => m.steps.some((s) => s.d === key.from && s.exit.d === key.exit));
-    if (k < 0) return this.app.learn(guide, { id: null, mode: 'learn', title: from.goal.name });
-    guide.moments = [Object.assign(guide.moments[k], { index: 0 })]; guide.sentence = `${guide.moments[0].short}.`;
-    return this.app.learn(guide, { id: null, mode: 'learn', single: true });
+  // A real trip that needs this turn, cut down to the one turn.
+  #guideFor(key) {
+    const { area, memory } = this.app, row = this.t.rows.find((r) => r.moves?.some((m) => m.from === key.from && m.exit === key.exit));
+    const a = snapBoth(area.snapper, this.home.x, this.home.y, 400), whole = findRoute(area.graph, a, row.goal.at, { price: 60, known: memory.knower }), guide = makeGuide(area, whole);
+    const m = guide.moments.find((q) => q.steps.some((s) => s.d === key.from && s.exit.d === key.exit));
+    if (!m) return null;
+    m.index = 0; guide.moments = [m]; guide.sentence = `${m.short}.`;
+    return guide;
   }
 }
 
-const oneMoment = (g, key) => { const r = singleMove(g, key.from, key.exit); return r.moments[0] || { at: r.steps[0].at, end: r.steps[0].at, steps: [r.steps[0]] }; };
 const dueText = (due, now) => { const d = Math.round((due - now) / 864e5); return d <= 0 ? 'check it today' : `check in ${d} ${d === 1 ? 'day' : 'days'}`; };
 
 // Dropped at a random junction: which way to the place you know?
@@ -148,4 +148,3 @@ export class DropTest {
 }
 
 const compass = (dx, dy) => ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][Math.round((((Math.atan2(dx, dy) * 180) / Math.PI + 360) % 360) / 45) % 8];
-export { say };

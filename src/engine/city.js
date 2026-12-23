@@ -1,7 +1,6 @@
 // How much of the city is yours? And which junction opens the most of it?
 
 import { reach, snapBoth } from './route.js';
-import { describe } from './route.js';
 
 // Neighbourhood centres as goals. Snapped once.
 export function hoodGoals(area) {
@@ -25,11 +24,4 @@ export function territory(area, home, known, price = 60) {
   list.sort((a, b) => b.hoods.length - a.hoods.length || b.opens - a.opens);
   const within = (n) => rows.filter((r) => r.moves && r.fresh <= n).length;
   return { rows, keys: list, total: rows.length, within };
-}
-
-// A one-junction "route" so that a single move can be shown and practised.
-export function singleMove(g, from, exit) {
-  const path = [from, exit];
-  const a = { edge: from >> 1, at: from & 1 ? g.len(from) : 0 }, b = { edge: exit >> 1, at: exit & 1 ? 0 : g.len(exit) };
-  return Object.assign(describe(g, path, a, b), { ends: [b], starts: [a] });
 }

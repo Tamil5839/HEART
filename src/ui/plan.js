@@ -3,7 +3,8 @@
 import { h, clear, icon, mins, kms, things } from './dom.js';
 import { PRICES, best, pick, fresh } from '../engine/plan.js';
 import { findRoute, snapBoth } from '../engine/route.js';
-import { makeGuide, sayMark } from '../engine/guide.js';
+import { makeGuide } from '../engine/guide.js';
+import { filmSheet } from '../film.js';
 
 export class PlanScreen {
   constructor(app) {
@@ -24,6 +25,7 @@ export class PlanScreen {
     this.list = h('ol.moves');
     this.go = h('button.main.go', { type: 'button', id: 'learn', onclick: () => this.#start() });
     this.again = h('button.quiet', { type: 'button', id: 'home-way', onclick: () => this.swap() }, 'Plan the way back');
+    this.film = h('button.quiet', { type: 'button', id: 'film', onclick: () => filmSheet(this.app, this.guide(this.index), (n) => { this.film.textContent = `Your ride: ${n} of ${this.guide(this.index).moments.length} clips ready`; }) }, 'Add your own ride video');
     clear(this.root).append(
       h('header.head', {}, h('h1.brand', {}, 'By Heart'), h('nav', {}, h('button.link', { type: 'button', id: 'open-city', onclick: () => this.app.go('city') }, 'My city'), h('button.link', { type: 'button', id: 'open-real', onclick: () => this.app.go('real') }, 'What is real?'))),
       this.due,
@@ -31,7 +33,7 @@ export class PlanScreen {
       this.sentence, this.sum,
       h('div.ruler', {}, h('div.ruler-ends', {}, h('span', {}, 'Fastest'), h('span', {}, 'Easiest to remember')), this.marks, this.ruler),
       this.list,
-      h('div.act.stick', {}, this.go), h('div.act', {}, this.again),
+      h('div.act.stick', {}, this.go), h('div.act.links', {}, this.again, this.film),
       h('p.small', {}, 'Times use typical daytime speeds for each kind of road, not live traffic. Practise before you travel, never while you ride or drive.'),
     );
   }
@@ -87,8 +89,10 @@ export class PlanScreen {
   guide(i) { return this.guides[i] || (this.guides[i] = makeGuide(this.app.area, this.options[i])); }
 
   show(i, { fit } = {}) {
-    const { map, memory, trip } = this.app, r = this.options[i], fast = this.options[0], g = this.guide(i);
-    this.index = i; const known = memory.knower;
+    const { map, memory, trip } = this.app, r = this.options[i], fast = this.options[0], g = this.guide(i), known = memory.knower;
+    this.index = i;
+    if (this.app.film && this.filmFor !== r) { this.app.film.close(); this.app.film = null; this.film.textContent = 'Add your own ride video'; }
+    this.filmFor = r;
     const isInk = (m) => m.steps.every((s) => Number(known(s.J.cluster, s.exit.d, s.d)) >= 1), allInk = g.moments.length > 0 && g.moments.every(isInk);
     this.sentence.textContent = g.moments.length ? g.sentence : 'Just carry on.';
     this.sentence.classList.toggle('ink', allInk); this.sentence.classList.toggle('long', g.sentence.length > 74);
@@ -145,5 +149,3 @@ export class PlanScreen {
     document.body.append(box); show(); input.focus();
   }
 }
-
-export { sayMark };

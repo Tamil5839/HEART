@@ -24,6 +24,13 @@ export function readArea(buffer) {
   };
 }
 
+// A place by its name. An exact name wins over a longer one that starts the same.
+export function placeNamed(area, name) {
+  const n = name.toLowerCase(), all = [...area.marks.all.map((m) => [m.x, m.y, m.name]), ...area.hoods, ...area.meta.signalNames];
+  const p = all.find((q) => q[2].toLowerCase() === n) || all.find((q) => q[2].toLowerCase().startsWith(n));
+  return p ? { x: p[0], y: p[1], name: p[2] } : null;
+}
+
 const pairs = (q) => { const out = []; for (let i = 0; i < q.length; i += 2) out.push([q[i] / 5, q[i + 1] / 5]); return out; };
 
 // Rings stay in typed arrays: 108,000 buildings as objects would be wasteful.
