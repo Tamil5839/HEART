@@ -5,8 +5,6 @@ import { verdict } from '../engine/plan.js';
 
 export function resultPage(app, { guide, trip, result }) {
   const n = guide.moments.length, bad = result.wrong.length;
-  // Say nothing about tomorrow to a person in the 24-hour test.
-  if (app.trial) return page('result', [h('div.score', {}, tick(true), h('p.big', {}, 'Done.')), h('p', {}, 'Please give the device back.'), h('div.act', {}, h('button', { type: 'button', id: 'done', onclick: () => app.go('plan') }, 'Practise it again'))]);
   const again = result.wrong.map((k) => guide.moments[k]);
   return page('result', [
     h('div.score', {}, tick(bad === 0), h('p.big', {}, bad ? `${n - bad} of ${n} right the first time.` : `All ${n} right the first time.`)),
@@ -62,13 +60,14 @@ export function realPage(app) {
     h('ul.facts', {},
       row('none', 'Minutes', 'Typical daytime speed for each kind of road, set to match published city averages. No live traffic.'),
       row('none', 'Things to remember', 'Our model: people carry on by default and store only the exceptions. It rests on published studies of route memory, but it has not been tested on riders in Bengaluru yet.')),
+    h('div.act', {}, h('button', { type: 'button', id: 'open-test', onclick: () => app.test() }, 'Open the five-person test')),
     h('p.small', {}, 'Map data © OpenStreetMap contributors and Overture Maps Foundation, under ODbL. Buildings also from Google Open Buildings and Microsoft (ODbL). Places from Meta, Microsoft, PinMeTo, DAC and Uberall (CDLA-Permissive-2.0) and AllThePlaces (CC0). Fonts: Kalam and Hanken Grotesk (OFL). Everything you do stays on this device.'),
     h('div.act', {}, h('button.main', { type: 'button', id: 'done', onclick: () => app.go('plan') }, 'Back to the map'), h('button', { type: 'button', id: 'wipe', onclick: (e) => { if (e.currentTarget.dataset.sure) { app.memory.wipe(); app.plan.options = null; app.go('plan'); } else { e.currentTarget.dataset.sure = '1'; e.currentTarget.textContent = 'Tap again to delete what I learned'; } } }, 'Delete what I learned')),
   ]);
 }
 
 const nice = (d) => (d ? new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : 'not known');
-const tick = (ok) => h(`span.tick${ok ? '' : '.cross'}`, { html: ok ? '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 36Q16 40 24 52Q34 26 58 8"/></svg>' : '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M14 12Q30 30 50 52M50 12Q34 30 14 52"/></svg>' });
+export const tick = (ok) => h(`span.tick${ok ? '' : '.cross'}`, { html: ok ? '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 36Q16 40 24 52Q34 26 58 8"/></svg>' : '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M14 12Q30 30 50 52M50 12Q34 30 14 52"/></svg>' });
 
 export function page(name, kids) { return h(`div.paper.${name}`, { tabindex: -1 }, kids); }
 

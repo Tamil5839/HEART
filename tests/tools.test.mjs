@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { loadArea, spot } from '../scripts/area.mjs';
 import { findRoute, snapBoth } from '../src/engine/route.js';
 import { makeGuide } from '../src/engine/guide.js';
-import { PEOPLE, TRIPS, chanceOfKeep, decide, score, streetView, testPoints, toCsv } from '../src/engine/trial.js';
+import { PEOPLE, TRIPS, decide, score, streetView, testPoints, toCsv, usable } from '../src/engine/trial.js';
 
 const area = loadArea(), at = (p) => snapBoth(area.snapper, p.x, p.y, 250);
 const trip = (t) => makeGuide(area, findRoute(area.graph, at(spot(area, t.from)), at(spot(area, t.to)), { price: 60 }));
@@ -34,19 +34,39 @@ test('test points: 5 turns and 4 "carry on" points in riding order', () => {
     for (const q of p) { assert.ok(q.lat > 12.9 && q.lat < 13.02 && q.lon > 77.55 && q.lon < 77.67); assert.match(streetView(q), /^https:\/\/www\.google\.com\/maps\/@\?api=1&map_action=pano&viewpoint=12\.\d+,77\.\d+&heading=\d+/); }
   }
 });
-test('each person does both trips and both methods; the plan is balanced', () => {
+test('each picture is taken on the ridden road, before the junction, after the one before', () => {
+  for (const id of ['A', 'B']) {
+    const line = G[id].route.pts, dist = (x, y) => Math.min(...line.slice(1).map(([bx, by], i) => { const [ax, ay] = line[i], vx = bx - ax, vy = by - ay, u = Math.max(0, Math.min(1, ((x - ax) * vx + (y - ay) * vy) / (vx * vx + vy * vy || 1))); return Math.hypot(ax + u * vx - x, ay + u * vy - y); }));
+    for (const q of testPoints(area, G[id])) {
+      const [x, y] = area.toXY(q.lat, q.lon), step = G[id].route.steps.find((s) => Math.abs(s.at - q.at) < 0.01), end = area.graph.end(step.d), away = Math.hypot(end[0] - x, end[1] - y);
+      assert.ok(dist(x, y) < 2, `${id}${q.n} is ${dist(x, y).toFixed(1)} m from the route`); assert.ok(away > 12 && away < 75, `${id}${q.n} ${away}`);
+      const to = (Math.atan2(end[0] - x, end[1] - y) * 180) / Math.PI; assert.ok(Math.abs(((q.heading - to + 540) % 360) - 180) < 25, `${id}${q.n} looks at ${q.heading}, junction at ${to}`);
+    }
+  }
+});
+test('each person does both trips and both ways; By Heart gets neither the easier trip nor the better place', () => {
+  const real = PEOPLE.filter((p) => !p.trial), n = (f) => real.filter(f).length; assert.equal(real.length, 10); assert.equal(PEOPLE.filter((p) => p.trial).length, 1); assert.deepEqual(real.filter((p) => p.later).map((p) => p.id), ['P6', 'P7', 'P8', 'P9', 'P10']);
   for (const p of PEOPLE) { assert.deepEqual(p.plan.map((q) => q[0]).sort(), ['A', 'B']); assert.deepEqual(p.plan.map((q) => q[1]).sort(), ['heart', 'map']); }
-  const four = PEOPLE.slice(0, 4);
-  assert.equal(four.filter((p) => p.plan[0][1] === 'heart').length, 2); assert.equal(four.filter((p) => p.plan.some(([t, m]) => t === 'A' && m === 'heart')).length, 2);
+  assert.equal(n((p) => p.plan.some(([t, m]) => t === 'A' && m === 'heart')), 5); assert.equal(n((p) => p.plan[0][1] === 'heart'), 5); assert.equal(n((p) => p.plan[0][0] === 'A'), 6); // not 5: see trial.js
+  const five = real.slice(0, 5); assert.equal(five.filter((p) => p.plan[0][1] === 'heart').length, 3); assert.equal(five.filter((p) => p.plan.some(([t, m]) => t === 'A' && m === 'heart')).length, 3); // as even as five can be
+  const four = real.slice(0, 4); assert.equal(four.filter((p) => p.plan[0][1] === 'heart').length, 2); assert.equal(four.filter((p) => p.plan.some(([t, m]) => t === 'A' && m === 'heart')).length, 2);
 });
-test('scores count only what was answered, and a decoy can be wrong too', () => {
-  const p = testPoints(area, G.A), all = Object.fromEntries(p.map((q) => [q.n, q.answer]));
-  assert.equal(score(p, all).perfect, true); assert.equal(score(p, {}).done, false);
-  const foil = p.find((q) => q.type === 'carry on'); assert.equal(score(p, { ...all, [foil.n]: 'left' }).perfect, false);
+test('scores count every point, and a point can be left out or get another picture', () => {
+  const p = testPoints(area, G.A), all = Object.fromEntries(p.map((q) => [q.n, q.answer])), foil = p.find((q) => q.type === 'carry on');
+  assert.deepEqual(score(p, all), { of: 9, given: 9, right: 9, turns: 5, turnsOf: 5 }); assert.equal(score(p).given, 0); assert.equal(score(p, { ...all, [foil.n]: 'left' }).right, 8);
+  const some = usable(p, { A2: 'out', A3: 'https://example.org/x', A4: 'good', B1: 'out' }, 'A'); assert.deepEqual(some.map((q) => q.n), [1, 3, 4, 5, 6, 7, 8, 9]); assert.equal(some[1].link, 'https://example.org/x'); assert.equal(some[2].link, streetView(p[3]));
 });
-test('the rule covers every result, and its error rates are as stated', () => {
-  assert.equal(decide(5, 2).act, 'keep'); assert.equal(decide(4, 4).act, 'router'); assert.equal(decide(3, 0).act, 'change'); assert.equal(decide(4, 3).act, 'more'); assert.equal(decide(5, 5).act, 'router');
-  assert.ok(Math.abs(chanceOfKeep(0.5, 0.5) - 0.104) < 0.001); assert.ok(Math.abs(chanceOfKeep(0.7, 0.7) - 0.138) < 0.001); assert.ok(Math.abs(chanceOfKeep(0.9, 0.4) - 0.763) < 0.001);
+test('the rule: each result leads to one decision', () => {
+  const people = (heart, map, of = 9) => heart.map((h, i) => ({ heart: { right: h, of }, map: { right: map[i], of } }));
+  const say = (...a) => decide(people(...a)).act;
+  assert.equal(say([9, 9, 9, 9, 8], [7, 8, 6, 8, 8]), 'keep'); assert.equal(say([8, 9, 8, 8, 6], [7, 7, 6, 7, 6]), 'improve');
+  assert.equal(say([9, 9, 9, 9, 9], [9, 9, 9, 9, 6]), 'router'); assert.equal(say([9, 9, 9, 9, 7], [9, 9, 9, 8, 7]), 'router');
+  assert.equal(say([6, 7, 6, 7, 6], [6, 6, 6, 7, 6]), 'stop'); assert.equal(say([4, 4, 4, 4, 4], [8, 8, 8, 8, 8]), 'stop');
+  assert.equal(say([8, 8, 8, 8, 5], [7, 7, 7, 7, 5]), 'more'); // four people better, but only by four answers
+  assert.equal(say([9, 9, 6, 6, 6], [4, 5, 6, 6, 6]), 'more'); // a big gain, but from two people only
+  const ten = [8, 8, 8, 8, 5, 8, 8, 8, 7, 7]; assert.equal(say(ten, [7, 7, 7, 7, 5, 6, 6, 6, 7, 7]), 'improve'); assert.equal(say(ten, [7, 7, 7, 7, 5, 6, 7, 7, 7, 7]), 'stop'); // with ten there is no third round
+  assert.equal(decide(people([8, 8, 8, 8, 8], [7, 7, 7, 7, 7], 8)).act, 'keep'); // eight points left, all of them right
+  assert.equal(decide([...people([7], [6], 7), ...people([9, 9, 9, 9], [8, 8, 8, 8])]).gain, 5.29);
 });
 test('CSV quotes what needs quotes', () => { assert.match(toCsv([['P1', 'a,b', 'x"y']]), /P1,"a,b","x""y"/); });
 

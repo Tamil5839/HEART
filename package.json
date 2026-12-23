@@ -6,7 +6,7 @@
   "description": "Learn a real route before you leave, so that you do not need the phone on the way.",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && node scripts/single.mjs",
+    "build": "vite build && node scripts/single.mjs && node scripts/private.mjs",
     "preview": "vite preview",
     "test": "node --test \"tests/*.test.mjs\"",
     "test:browser": "node tests/browser/run.mjs",

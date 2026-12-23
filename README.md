@@ -18,7 +18,7 @@ By Heart changes the route first. It looks for the way with the **fewest things 
 
 This trip is better than a normal one. On 240 random trips, the normal gain was 2 or 3 fewer things for about one more minute. All numbers, also the weak ones, are in [the checks](research/3-checks.md).
 
-**Nobody has tested it yet.** I do not know if people remember more with it. The [24-hour experiment](research/4-experiment.md) with five people is ready to run.
+**Nobody has tested it yet.** I do not know if people remember more with it. The [24-hour experiment](research/4-experiment.md) with five people is ready to run. It is a screen of the app: put `#test` at the end of the address.
 
 ## Start it
 
@@ -40,7 +40,7 @@ To make one file that also works without a network:
 npm run build
 ```
 
-Then open `dist/by-heart.html` on the Mac.
+Then open `dist/by-heart.html` on the Mac. The same command also makes `dist/private/index.html`, a copy for a private page on claude.ai. There, the answers of the experiment stay with the page, so that a phone and a laptop can share them.
 
 ## What you can do
 
@@ -64,9 +64,9 @@ One rule: **solid lines are in the map, dots are a guess.** Streets, one-way rul
 | `src/engine/` | The street graph, the router that counts things to remember, the cost of a missed turn, the memory. No browser code |
 | `src/world/` | The 3D street, drawn like a notebook (Three.js) |
 | `src/ui/` | Plan, lesson, city, and the page "What is real?" |
-| `study.html`, `src/study.js` | The kit for the 24-hour experiment |
+| `src/ui/kit.js`, `src/engine/trial.js` | The 24-hour experiment: the screens, the plan and the rule |
 | `pipeline/` | Python. Downloads the open map data and builds `public/area.bin.gz` |
-| `scripts/` | The studies on random trips, and the one-file build |
+| `scripts/` | The studies on random trips, the check of the rule of the experiment, and the two one-file builds |
 | `tests/` | Unit tests, and flows in a real browser |
 
 The practice area is 9.5 by 6 km, from Basavanagudi to Indiranagar. To move it, install `numpy`, `pyarrow` and `shapely`, and run `pipeline/fetch.py` and then `pipeline/build_area.py west south east north`. For another city, also change `BBOX` in `fetch.py` and the names of the first trip in `src/main.js`. I tested only this area.
@@ -76,7 +76,7 @@ The practice area is 9.5 by 6 km, from Basavanagudi to Indiranagar. To move it, 
 | Command | What it does |
 |---|---|
 | `npm test` | Engine and tools, a few seconds |
-| `npm run test:browser` | 22 flows in Chromium on the finished build. Run `npm run build` first. Needs Playwright |
+| `npm run test:browser` | 29 flows in Chromium on the finished build. Run `npm run build` first. Needs Playwright |
 | `npm run test:webkit` | The same flows in WebKit, on Linux |
 | `npm run test:safari` | The same flows in Safari on a Mac. Run `safaridriver --enable` one time before. **I could not test this command here** |
 | `npm run study` | The study on 240 random trips. Needs the pipeline data |

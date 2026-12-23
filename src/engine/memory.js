@@ -145,6 +145,7 @@ export class Memory {
   // --- the user's own names for landmarks. They win everywhere: in the list,
   // the lesson, the alarms and the search. `mapName` keeps what the map says.
   #names() { for (const m of this.area.marks.all) this.#name(m); }
+  apply() { this.#names(); } // after another memory used the same map
   #name(m) {
     const k = markKey(m), own = this.data.names[k];
     m.mapName ??= m.name; m.name = own || m.mapName; m.own = Boolean(own); m.gone = Boolean(this.data.gone[k]);

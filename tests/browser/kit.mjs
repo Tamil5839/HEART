@@ -5,6 +5,16 @@ import { extname, join, normalize } from 'node:path';
 import { createRequire } from 'node:module';
 
 const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.gz': 'application/octet-stream' };
+
+// What claude.use() gives on a private page, as far as the app uses it. The
+// store first shows an older state that it kept, then the real one, and then
+// every write. What it gives is frozen.
+function tools() {
+  const rows = new Map([['pictures', { A1: 'good', A2: 'good', rev: 2 }]]), hear = [], frozen = (v) => { if (v && typeof v === 'object') { Object.values(v).forEach(frozen); Object.freeze(v); } return v; };
+  const state = (fromCache, list) => ({ metadata: { fromCache }, docs: [...list].map(([id, d]) => ({ id, exists: true, data: () => frozen(structuredClone(d)) })) });
+  const db = Object.freeze({ collection: (name) => { if (name !== 'trial') throw new Error(name); return { onSnapshot: (next) => { setTimeout(() => next(state(true, [['pictures', { A1: 'good', rev: 1 }]])), 20); setTimeout(() => { hear.push(next); next(state(false, rows)); }, 120); return () => {}; }, doc: (id) => ({ set: async (d) => { await new Promise((ok) => setTimeout(ok, 30)); rows.set(id, structuredClone(d)); const now = state(false, new Map(rows)); setTimeout(() => hear.forEach((f) => f(now)), 60); } }) }; } });
+  const claude = window.claude = { rows, saved: [], refuse: false, use: async (name) => (name === 'db' ? db : name === 'downloads' ? Object.freeze({ save: async ({ filename, data }) => { if (claude.refuse) throw new Error('no'); claude.saved.push([filename, await data.text()]); } }) : null) };
+}
 export async function serve(dir) {
   const s = createServer(async (q, r) => {
     // A frame with the size of a phone, for a browser with a window that cannot be so narrow.
@@ -12,6 +22,9 @@ export async function serve(dir) {
     const p = normalize(decodeURIComponent(new URL(q.url, 'http://x').pathname)).replace(/\/$/, '/index.html');
     if (p === '/blocked.html') { // the app in a browser that refuses to store anything
       const page = String(await readFile(join(dir, 'index.html'))); r.writeHead(200, { 'content-type': 'text/html' }); r.end(page.replace('<head>', "<head><script>Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('The operation is insecure.', 'SecurityError'); } })</script>")); return;
+    }
+    if (p === '/private.html') { // the copy for a private page, with stand-ins for the tools of that page
+      const page = String(await readFile(join(dir, 'private/index.html'))); r.writeHead(200, { 'content-type': 'text/html' }); r.end(page.replace('<head>', () => `<head><script>(${tools})()</script>`)); return;
     }
     try { const b = await readFile(join(dir, p)); r.writeHead(200, { 'content-type': TYPE[extname(p)] || 'application/octet-stream' }); r.end(b); } catch { r.writeHead(p === '/favicon.ico' ? 204 : 404); r.end(); }
   });

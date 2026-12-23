@@ -59,8 +59,8 @@ The last two matter most, because they do not come from the same map. Satellite 
 
 ## Does it work in a browser?
 
-- **36 unit tests and one check of the source code** pass. (`npm test`)
-- **22 flows in Chromium and the same 22 in WebKit** pass. WebKit is the engine of Safari. The flows use the finished build like a person does: a full lesson with a mistake, keyboard only, phone size, quit in the middle, the check after a night, a corrected landmark, your own video, no network, storage blocked. (`npm run test:browser`, `npm run test:webkit`)
+- **37 unit tests and one check of the source code** pass. (`npm test`)
+- **29 flows in Chromium and the same 29 in WebKit** pass. WebKit is the engine of Safari. The flows use the finished build like a person does: a full lesson with a mistake, keyboard only, phone size, quit in the middle, the check after a night, a corrected landmark, your own video, no network, storage blocked, and both days of the five-person test. (`npm run test:browser`, `npm run test:webkit`)
 - No console errors. No request to any other server.
 - I also looked at every main screen myself, in both engines, at desktop and phone size.
 
@@ -88,6 +88,11 @@ These were real faults, mostly mine. All are fixed.
 | 12 of 791 learned turns were not recognised later | The knowledge model stopped growing | The app would teach you the same turn again |
 | The next-day check could plan a new route | Reading the code for the test kit | You would be tested on a road that you never learned |
 | The 24-hour test kit did not start in WebKit | First run in WebKit | You could not run the experiment on your Mac in Safari |
+| The rule of the experiment was almost blind | 20,000 tests on invented people ([rule.mjs](../scripts/rule.mjs)) | With a clear true gain, it said "change it, or stop" in 88% of the tests. You would have dropped a thing that works. Changed before anybody took part |
+| On the private page, the test kept 1 answer of 9 | A stand-in for the store of that page, which sends every write back late | A lost day two, and nobody would have seen it |
+| A finger could move the end of the trip on the plain map | Reading the code | The map group would learn from a wrong map |
+| In the test, the warning "not saved yet" pushed the page down | One flow passed in one WebKit run and failed in the next. Then I measured what a finger hits | A tap on an answer hits nothing, just when the network is bad |
+| Three of the 18 picture points were 11 to 19 m beside the road that you ride | Measuring each point against the route | Street View could open on another road |
 | The yellow line had a cut on the flyover | Looking at a large picture. Then I counted: 43 of 750 points of the line were under another piece of road | The line stops just where you must see the ramp |
 | Paper lines became thick and blurred in WebKit | Looking at the screens | An ugly page on your iPhone |
 | No start if the browser blocks storage | A new flow | A blank page |
@@ -97,7 +102,7 @@ These were real faults, mostly mine. All are fixed.
 1. **People.** Nobody has learned a route with this. The [experiment](4-experiment.md) is ready, and it is empty.
 2. **The central number.** "Things to remember" follows the research on how people store routes. I have not shown that it predicts where real riders go wrong.
 3. **Your iPhone.** WebKit on Linux has the same core as Safari, but not the same graphics, sound or touch. The frame rate on a phone is unknown.
-4. **The Street View links in the test kit.** Google Maps is blocked here. Open each link before you test a person.
+4. **The 18 street pictures of the experiment.** Google Maps is blocked here, so I have not seen one of them. The app asks you to check each one before day two.
 5. **Landmarks on the road today.** They are in the map. That does not prove that they still stand there, or that a rider can see them.
 6. **Today's road.** No live traffic, no closures, no water after rain. Times use assumed speeds for each kind of road.
 7. **The hills.** The ground is flat in the prototype.

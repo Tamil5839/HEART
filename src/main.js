@@ -15,14 +15,13 @@ import { Voice } from './ui/voice.js';
 import { Stage } from './world/stage.js';
 import { h, clear, icon, mins } from './ui/dom.js';
 import { realPage, resultPage, verdictPage, page } from './ui/pages.js';
+import { Kit } from './ui/kit.js';
 
 const $ = (id) => document.getElementById(id);
 
 class App {
   constructor(area) {
-    // In the 24-hour test each person gets a clean memory: #who=P1
-    this.trial = /[#&]who=(\w{1,12})/.exec(location.hash)?.[1] || '';
-    this.area = area; this.memory = new Memory(area, undefined, undefined, `by-heart-1${this.trial && `-${this.trial}`}`); this.voice = new Voice(this.memory);
+    this.area = area; this.memory = new Memory(area); this.voice = new Voice(this.memory);
     this.trip = this.#linked() || { from: this.#start('Sony Centre Signal'), to: this.#start('National College metro') };
     this.map = new MapView($('map'), area);
     this.plan = new PlanScreen(this); this.city = new CityScreen(this);
@@ -80,16 +79,18 @@ class App {
     if (name === 'city') { this.map.resize(); this.city.enter(); $('city-page').scrollTop = 0; }
     if (name === 'real') this.show(realPage(this));
   }
-  show(el) { document.body.dataset.screen = 'page'; clear($('page')).append(el); $('page').scrollTop = 0; el.focus({ preventScroll: true }); }
+  show(el) { document.body.dataset.screen = 'page'; clear($('page')).append(el); $('page').scrollTop = 0; if (navigator.userActivation?.hasBeenActive !== false) el.focus({ preventScroll: true }); }
 
-  #ride() {
+  test() { this.kit ||= new Kit(this); return this.kit.open(); } // the five-person test, also at #test
+
+  street() {
     if (!this.stage) this.stage = new Stage($('street'), this.area);
     this.screen = 'ride'; document.body.dataset.screen = 'ride'; this.stage.speed = this.speed || 1; this.stage.resize(); this.stage.start();
     return this.stage;
   }
 
   async learn(guide, { id, mode = 'learn', single = false }) {
-    const trip = { id, from: this.trip.from, to: this.trip.to }, stage = this.#ride();
+    const trip = { id, from: this.trip.from, to: this.trip.to }, stage = this.street();
     const lesson = this.lesson = new Lesson({ area: this.area, stage, root: $('ride-ui'), guide, memory: this.memory, mode, voice: this.voice, film: this.film });
     let result;
     try { result = await lesson.run(); } catch (e) { if (e.name !== 'Cancelled') console.error(e); } finally { stage.stop(); this.lesson = null; }
@@ -113,7 +114,7 @@ class App {
   }
 
   async drop() {
-    const stage = this.#ride(), test = this.dropTest = new DropTest({ area: this.area, stage, root: $('ride-ui'), target: this.trip.to });
+    const stage = this.street(), test = this.dropTest = new DropTest({ area: this.area, stage, root: $('ride-ui'), target: this.trip.to });
     let r = null;
     try { r = await test.run(); } catch (e) { if (!/cancelled/.test(e.message)) console.error(e); } finally { stage.stop(); this.dropTest = null; }
     if (!r) return this.go('city');
@@ -133,7 +134,9 @@ async function boot() {
     await Promise.all([400, 700].map((w) => document.fonts.load(`${w} 14px Kalam`))); // the canvas map needs them
     const app = window.app = new App(area);
     app.speed = Number(new URLSearchParams(location.search).get('speed')) || 1; // for tests
-    app.go('plan'); $('boot').remove();
+    if (location.hash === '#test') app.test(); else app.go('plan');
+    window.addEventListener('hashchange', () => { if (location.hash === '#test' && !app.kit?.view) app.test(); });
+    $('boot').remove();
   } catch (e) {
     console.error(e);
     $('boot').replaceChildren(h('p', {}, 'The map could not be opened. ', h('br'), String(e.message || e)));

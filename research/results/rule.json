@@ -1,0 +1,298 @@
+{
+ "usual": {
+  "equal, weak memory: 60 % of turns": {
+   "lessonIsBetter": 5,
+   "fiveMore": 29,
+   "keep": 0,
+   "improve": 5,
+   "router": 0,
+   "stop": 95,
+   "people": 6.5
+  },
+  "equal, middle: 75 %": {
+   "lessonIsBetter": 4,
+   "fiveMore": 28,
+   "keep": 0,
+   "improve": 4,
+   "router": 3,
+   "stop": 94,
+   "people": 6.4
+  },
+  "equal, strong memory: 90 %": {
+   "lessonIsBetter": 1,
+   "fiveMore": 23,
+   "keep": 0,
+   "improve": 1,
+   "router": 36,
+   "stop": 63,
+   "people": 6.1
+  },
+  "worse: 60 against 75 %": {
+   "lessonIsBetter": 0,
+   "fiveMore": 4,
+   "keep": 0,
+   "improve": 0,
+   "router": 2,
+   "stop": 98,
+   "people": 5.2
+  },
+  "small gain: 80 against 70 %": {
+   "lessonIsBetter": 20,
+   "fiveMore": 50,
+   "keep": 1,
+   "improve": 18,
+   "router": 2,
+   "stop": 79,
+   "people": 7.5
+  },
+  "clear gain: 85 against 65 %": {
+   "lessonIsBetter": 63,
+   "fiveMore": 48,
+   "keep": 7,
+   "improve": 56,
+   "router": 1,
+   "stop": 36,
+   "people": 7.4
+  },
+  "big gain: 92 against 60 %": {
+   "lessonIsBetter": 92,
+   "fiveMore": 23,
+   "keep": 33,
+   "improve": 59,
+   "router": 2,
+   "stop": 6,
+   "people": 6.2
+  },
+  "huge gain: 97 against 50 %": {
+   "lessonIsBetter": 100,
+   "fiveMore": 5,
+   "keep": 75,
+   "improve": 24,
+   "router": 0,
+   "stop": 0,
+   "people": 5.3
+  }
+ },
+ "people differ more": {
+  "equal, weak memory: 60 % of turns": {
+   "lessonIsBetter": 4,
+   "fiveMore": 28,
+   "keep": 0,
+   "improve": 4,
+   "router": 1,
+   "stop": 95,
+   "people": 6.4
+  },
+  "equal, middle: 75 %": {
+   "lessonIsBetter": 2,
+   "fiveMore": 28,
+   "keep": 0,
+   "improve": 2,
+   "router": 8,
+   "stop": 90,
+   "people": 6.4
+  },
+  "equal, strong memory: 90 %": {
+   "lessonIsBetter": 1,
+   "fiveMore": 21,
+   "keep": 0,
+   "improve": 0,
+   "router": 51,
+   "stop": 49,
+   "people": 6
+  },
+  "worse: 60 against 75 %": {
+   "lessonIsBetter": 0,
+   "fiveMore": 3,
+   "keep": 0,
+   "improve": 0,
+   "router": 6,
+   "stop": 93,
+   "people": 5.1
+  },
+  "small gain: 80 against 70 %": {
+   "lessonIsBetter": 16,
+   "fiveMore": 54,
+   "keep": 1,
+   "improve": 14,
+   "router": 5,
+   "stop": 79,
+   "people": 7.7
+  },
+  "clear gain: 85 against 65 %": {
+   "lessonIsBetter": 56,
+   "fiveMore": 53,
+   "keep": 9,
+   "improve": 47,
+   "router": 5,
+   "stop": 39,
+   "people": 7.7
+  },
+  "big gain: 92 against 60 %": {
+   "lessonIsBetter": 84,
+   "fiveMore": 33,
+   "keep": 36,
+   "improve": 48,
+   "router": 7,
+   "stop": 9,
+   "people": 6.6
+  },
+  "huge gain: 97 against 50 %": {
+   "lessonIsBetter": 97,
+   "fiveMore": 13,
+   "keep": 79,
+   "improve": 19,
+   "router": 3,
+   "stop": 0,
+   "people": 5.6
+  }
+ },
+ "pictures differ more": {
+  "equal, weak memory: 60 % of turns": {
+   "lessonIsBetter": 5,
+   "fiveMore": 29,
+   "keep": 0,
+   "improve": 5,
+   "router": 0,
+   "stop": 95,
+   "people": 6.5
+  },
+  "equal, middle: 75 %": {
+   "lessonIsBetter": 3,
+   "fiveMore": 29,
+   "keep": 0,
+   "improve": 3,
+   "router": 3,
+   "stop": 94,
+   "people": 6.5
+  },
+  "equal, strong memory: 90 %": {
+   "lessonIsBetter": 1,
+   "fiveMore": 23,
+   "keep": 0,
+   "improve": 1,
+   "router": 36,
+   "stop": 63,
+   "people": 6.2
+  },
+  "worse: 60 against 75 %": {
+   "lessonIsBetter": 0,
+   "fiveMore": 3,
+   "keep": 0,
+   "improve": 0,
+   "router": 2,
+   "stop": 98,
+   "people": 5.2
+  },
+  "small gain: 80 against 70 %": {
+   "lessonIsBetter": 19,
+   "fiveMore": 51,
+   "keep": 1,
+   "improve": 18,
+   "router": 2,
+   "stop": 79,
+   "people": 7.6
+  },
+  "clear gain: 85 against 65 %": {
+   "lessonIsBetter": 63,
+   "fiveMore": 48,
+   "keep": 7,
+   "improve": 57,
+   "router": 1,
+   "stop": 35,
+   "people": 7.4
+  },
+  "big gain: 92 against 60 %": {
+   "lessonIsBetter": 93,
+   "fiveMore": 21,
+   "keep": 32,
+   "improve": 60,
+   "router": 2,
+   "stop": 5,
+   "people": 6
+  },
+  "huge gain: 97 against 50 %": {
+   "lessonIsBetter": 100,
+   "fiveMore": 4,
+   "keep": 74,
+   "improve": 25,
+   "router": 0,
+   "stop": 0,
+   "people": 5.2
+  }
+ },
+ "trip B is harder": {
+  "equal, weak memory: 60 % of turns": {
+   "lessonIsBetter": 7,
+   "fiveMore": 39,
+   "keep": 0,
+   "improve": 7,
+   "router": 0,
+   "stop": 93,
+   "people": 7
+  },
+  "equal, middle: 75 %": {
+   "lessonIsBetter": 6,
+   "fiveMore": 38,
+   "keep": 0,
+   "improve": 5,
+   "router": 1,
+   "stop": 94,
+   "people": 6.9
+  },
+  "equal, strong memory: 90 %": {
+   "lessonIsBetter": 2,
+   "fiveMore": 33,
+   "keep": 1,
+   "improve": 2,
+   "router": 17,
+   "stop": 81,
+   "people": 6.7
+  },
+  "worse: 60 against 75 %": {
+   "lessonIsBetter": 0,
+   "fiveMore": 6,
+   "keep": 0,
+   "improve": 0,
+   "router": 0,
+   "stop": 99,
+   "people": 5.3
+  },
+  "small gain: 80 against 70 %": {
+   "lessonIsBetter": 25,
+   "fiveMore": 56,
+   "keep": 1,
+   "improve": 24,
+   "router": 0,
+   "stop": 75,
+   "people": 7.8
+  },
+  "clear gain: 85 against 65 %": {
+   "lessonIsBetter": 68,
+   "fiveMore": 43,
+   "keep": 4,
+   "improve": 64,
+   "router": 0,
+   "stop": 32,
+   "people": 7.1
+  },
+  "big gain: 92 against 60 %": {
+   "lessonIsBetter": 95,
+   "fiveMore": 16,
+   "keep": 22,
+   "improve": 73,
+   "router": 0,
+   "stop": 5,
+   "people": 5.8
+  },
+  "huge gain: 97 against 50 %": {
+   "lessonIsBetter": 100,
+   "fiveMore": 2,
+   "keep": 63,
+   "improve": 37,
+   "router": 0,
+   "stop": 0,
+   "people": 5.1
+  }
+ }
+}

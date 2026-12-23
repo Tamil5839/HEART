@@ -1,17 +1,29 @@
 # 4. The 24-hour experiment
 
-**Question:** do five people remember a route better after 24 hours if they prepare with By Heart, and not with a plain look at a map?
+**Question:** do people remember a route better after 24 hours if they prepare with By Heart, and not with a plain map?
 
-**State: not done. There are no results.** Open the test kit with `npm run dev` at `/study.html`. It gives each person their tasks, runs the clock, shows the questions, applies the rule and saves a CSV file. It keeps codes, not names.
+**State: ready, not done. There are no results.** The test is a screen of the app. Put `#test` at the end of the address, or press "Open the five-person test" on the page "What is real?". It tells you what to do, what to say, and it stops the clock. It keeps codes, not names.
 
 ## In short
 
 - Five people. Each learns **two** real trips, one with By Heart and one with a plain map. So each person is compared with themselves.
-- Two minutes for each trip. No more in either way.
-- 24 hours later: nine street pictures for each trip. "You ride this way. What do you do here?"
-- One rule decides, and it was fixed before the first person.
+- Two minutes for each trip, in both ways. The app stops by itself.
+- 20 to 28 hours later: nine street pictures for each trip. "You ride this way. What do you do here?"
+- One rule decides. It was fixed before the first person.
 
-You need about 15 minutes per person on day one, and 10 minutes on day two.
+**Your time:** 10 minutes alone for the pictures. Then 12 minutes for each person on day one, and 10 minutes on day two. That is about two hours for five people.
+
+## Where to open it
+
+Use the same place on both days. The answers stay there.
+
+| Where | Where the answers stay | Use it for |
+|---|---|---|
+| The private page on claude.ai, with `#test` at the end | With the page. The iPhone and the Mac see the same answers. Only the owner of the page can read them, also if the page is shared | **The real test** |
+| `dist/by-heart.html#test` on the Mac | In that browser | If the private page does not work |
+| `npm run dev`, then `/#test` | In the browser, for that exact address. On Wi-Fi the address of the Mac can change overnight, and then day one seems to be lost | A quick look |
+
+`npm run build` makes the file for the private page: `dist/private/index.html`.
 
 ## The two trips
 
@@ -30,49 +42,85 @@ They are matched by computer: five things to remember, 20.5 and 20.6 minutes, 6.
 | P4 | A with the map | B with By Heart |
 | P5 | A with By Heart | B with the map |
 
+P6 to P10 are only needed if the result is not clear. Over ten people, By Heart is five times on each trip and five times first.
+
 **Both ways use the same simple route.** This is on purpose, and it works against my own idea. The map group also gets the easy route. So the test measures only the lesson, and it can show that the 3D lesson is a waste of time.
+
+**The plain map is a good map.** It shows the route, the numbered turns with distances, the road names and the landmarks. You can move it and zoom in. A win against a bad map would prove nothing.
 
 ## Before the first person
 
-1. **Open every picture link in the kit.** They go to Google Street View. I could not open them from my machine. If a link shows no street, take a photo there, or change that point for everybody.
-2. **Do the test yourself**, on two trips that you do not know. Ten minutes will show you most of the mistakes in the plan.
-3. Find five people who do not know these trips. Ask: "Did you ride from Shivajinagar to Indiranagar, or from Basavanagudi to Richmond Town, in the last month?" If yes, take somebody else.
+1. **Check the 18 pictures, alone.** They open in Google Street View. Google Maps is blocked on my machine, so nobody has looked at them yet. For each one you press *Good*, *Other link* or *Leave out*. The app does not start day two before this is done.
+2. **Be person P0.** Do day one and day two on yourself. It does not count, because you have seen the answers. You do it to find the weak points of the plan.
+3. **Find five people.** They must not know the two trips. Best are people who do not ride in Basavanagudi, Richmond Town, Shivajinagar or Indiranagar every week. The app gives you the question. If somebody knows a trip well, take another person. A message that you can send:
 
-## Day one
+   > Hey! I'm trying out two ways to learn a route before you ride it. Takes about 12 minutes on my phone, plus a 10 minute call the next day. Do you have time this week?
 
-1. Say: "I am testing two ways to prepare for a trip. I am not testing you. Can I call you tomorrow for ten minutes?"
-2. Do not say that there will be a memory test. Tell them the day after, when it is over.
-3. Trip one: start the clock, two minutes. Stop at two minutes, also in the middle of something.
-4. A break of five minutes. Talk about something else.
-5. Trip two in the same way.
-6. Ask them not to look at the trips again.
+4. **On the iPhone:** switch on Do Not Disturb. Switch off Low Power Mode and set Auto-Lock to 5 minutes (Settings, Display & Brightness). The private page is not allowed to keep the screen on, and a dark screen spoils the two minutes.
 
-## Day two, 22 to 26 hours later
+## Day one, 12 minutes
 
-1. Before the first picture, ask: "How sure are you that you could ride it now? 0 to 10."
-2. Show the nine pictures in riding order. Five are turns. Four are places where the right answer is "straight on". Without those four, a person who always says "turn" would look good.
-3. Say nothing about right or wrong until the end.
-4. Tap the answer in the kit. Then the second trip.
-5. At the end, tell them about the memory test and say thank you. Ask one open question: "What did you see in your head when you answered?" Write down the words.
+| Minute | You do | You say |
+|---|---|---|
+| 0 | Open the person. Tap the two answers | "I am testing two ways to prepare for a trip. I am not testing you. You can stop at any time." Then the two questions on the screen |
+| 2 | Start the two minutes and hand over the phone. Do not help | The sentence on the screen |
+| 4 | Take the phone back. Five minutes of break | Anything, but not about roads |
+| 9 | The second trip, in the same way | The sentence on the screen |
+| 11 | | "Thank you. Can I call you tomorrow for ten minutes? I have a few more questions." |
+
+Do not say that you will ask about the trips. If they want to know, say: "I'll tell you tomorrow."
+
+If something goes wrong in the two minutes, press *Clear* and take another person for that code.
+
+## Day two, 10 minutes, 20 to 28 hours later
+
+1. Sit side by side, or make a call. In a call, press *Copy the link* and send it. They open the picture on their own screen. If Google shows a small map with the picture, hide it first: with a map, a person can find the way without any memory.
+2. The trip that came first on day one also comes first now.
+3. The app asks for their confidence, and then for nine places in riding order. Five are decisions of the trip. Four are places where the right answer is "straight". Without those four, a person who always says "turn" would look good.
+4. Read the questions word for word. Do not say if an answer is right. A wrong tap can be undone with *Back*.
+5. At the end, tell them that this was a test of two ways to prepare, and thank them.
+
+The app hides all results until five people are done, so that you do not change something on the way. Then it shows the decision, and you can save all answers as a file.
 
 ## The rule
 
-A person **passes** a trip if all nine answers are right. One wrong turn is enough to get lost, so a high average is not the goal.
+**Is the lesson better than a map?** Count the right answers. Compare each person only with themselves.
 
-| Result | Decision |
+| After five people | |
 |---|---|
-| By Heart passes 4 or 5 people, **and** at least 2 more than the map | Keep the lesson |
-| Both pass 4 or 5 | The simple route did the work. Keep the slider and the one line. Drop the 3D lesson |
-| By Heart passes 3 or fewer | Change the lesson and test again, or stop |
-| Anything else | Not clear. Test five more people |
+| At least 4 of 5 people have more right answers with By Heart, **and** By Heart is at least 5 answers ahead in all | Better |
+| By Heart is 1 answer ahead, or fewer | Not better |
+| Between these two | Not clear. Test five more people. With ten, the bar is 7 people and 10 answers. There is no third round |
 
-## What five people can tell you, and what they cannot
+**Is it good enough to leave the phone in the bag?** At least 4 of 5 people have every answer right. One wrong turn is enough to get lost.
 
-- If the two ways are equal, luck alone says "keep the lesson" in 5 to 14% of tests.
-- If By Heart works for 9 in 10 people and the map for 4 in 10, this test finds it in 76% of tests. For 8 in 10 against 5 in 10, only in 47%.
-- So it finds a big effect. It does not find a small one. For a new habit, only a big effect is interesting.
-- It is a test with pictures, not with a scooter. A pass means that the memory is there. It does not prove a safe ride.
-- You run it and you want it to work. Read the questions from the screen, word for word.
+| Better? | Good enough? | Decision |
+|---|---|---|
+| Yes | Yes | Keep the lesson. Try it on the road |
+| Yes | No | Improve the turns that people missed. Test again with new people |
+| No | Yes, and also with the map | The simple route does the work. Keep the slider and the one line. Drop the 3D lesson |
+| No | No | The lesson did not help enough. Change it, or stop |
+
+**I changed this rule on 23 December 2026, before anybody took part.** The first version counted only the people with nine right answers out of nine. I tried it on invented people in a computer model. It was almost blind: with a clear true gain, it said "change it, or stop" in 88% of the tests. The new rule uses every answer. It must not change again after the first person.
+
+## What this test can see, and what it cannot
+
+I invented a truth, ran the test 20,000 times on invented people, and counted what the rule said (`node scripts/rule.mjs`). **This shows how good the rule is. It says nothing about By Heart.**
+
+| If this is the truth: right turns after 24 hours, By Heart against the map | The rule says "better" | Five more people needed |
+|---|---|---|
+| No difference (60, 75 or 90%) | in 1 to 5% of the tests | in 23 to 29% |
+| 80 against 70% | in 20% | in 50% |
+| 85 against 65% | in 63% | in 48% |
+| 92 against 60% | in 92% | in 23% |
+| 97 against 50% | in 100% | in 5% |
+
+If people differ more, if some pictures are harder, or if trip B is harder than trip A, a false "better" stays at 7% or less ([all numbers](results/rule.json)).
+
+- **It finds a big effect and misses a small one.** For a new habit, only a big effect is interesting.
+- **"Good enough" is a high bar.** Even with 92% of the turns right, only 33% of the tests say "keep". The most likely good news is: "better, but not good enough yet".
+- **It is a test with pictures, not with a scooter.** Right answers mean that the memory is there. They do not prove a safe ride.
+- **You built it and you run it.** People want to be kind to you. That is why the test counts right turns and not opinions.
 - Two trips and one city are not proof for others.
 
 ## If it passes

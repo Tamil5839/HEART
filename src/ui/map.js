@@ -130,7 +130,22 @@ export class MapView {
   #labels(ctx, L) {
     const boxes = [], k = this.view.k, own = L.names;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    const keep = (L.pins || []).map((p) => { const [x, y] = this.toScreen(p.x, p.y); return [x - 60, y - 62, x + 60, y + 6]; });
+    const keep = (L.pins || []).map((p) => { const [x, y] = this.toScreen(p.x, p.y); return p.low ? [x - 60, y - 6, x + 60, y + 62] : [x - 60, y - 62, x + 60, y + 6]; });
+    for (const n of L.words ? L.numbers || [] : []) { const [x, y] = this.toScreen(n.x, n.y); keep.push([x - 12, y - 12, x + 12, y + 12]); }
+    const said = {}; // landmarks and road names, for a map that has to do without the lesson
+    for (const w of L.words || []) {
+      if (k < w.from) continue;
+      const [a, b] = this.toScreen(w.x, w.y); if (a < 0 || b < 0 || a > this.w || b > this.h || said[w.text]?.some((q) => Math.hypot(q[0] - a, q[1] - b) < 230)) continue;
+      ctx.font = w.dot ? '700 12.5px Kalam, cursive' : '500 11.5px "Hanken Grotesk Variable", sans-serif';
+      const half = (w.half ??= ctx.measureText(w.text).width / 2 + 3), near = w.dot || w.lean !== undefined;
+      if (w.dot) { ctx.beginPath(); ctx.arc(a, b, 3.4, 0, 7); ctx.fillStyle = C.yellow; ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = C.pencil; ctx.stroke(); }
+      // Clear of the dot, or of the route line: beside a steep road, below a flat one.
+      const spots = w.dot ? [[0, 13], [0, -13], [half + 7, 0], [-half - 7, 0]] : !near ? [[0, 0]] : Math.abs(w.lean) > 1 ? [[half + 8, 0], [-half - 8, 0]] : [[half * w.lean, 13], [-half * w.lean, -13]];
+      const box = spots.map(([p, q]) => [a + p - half, b + q - 8, a + p + half, b + q + 8]).find((r) => r[0] > 0 && r[2] < this.w && !boxes.concat(keep).some((q) => q[0] < r[2] && q[2] > r[0] && q[1] < r[3] && q[3] > r[1]));
+      if (!box) continue;
+      boxes.push(box); (said[w.text] ||= []).push([a, b]);
+      ctx.strokeStyle = 'rgba(251,250,246,.92)'; ctx.lineWidth = 3.5; ctx.strokeText(w.text, box[0] + half, box[1] + 8); ctx.fillStyle = near ? C.pencil : C.label; ctx.fillText(w.text, box[0] + half, box[1] + 8);
+    }
     for (const [x, y, name, level] of [...this.area.hoods].sort((a, b) => a[3] - b[3])) {
       const mine = own?.has(name);
       if (!mine && level > (k > 0.16 ? 2 : k > 0.1 ? 1 : 0)) continue;
@@ -150,8 +165,8 @@ export class MapView {
     ctx.beginPath(); ctx.arc(x, y, 5.5, 0, 7); ctx.fillStyle = C.pencil; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
     ctx.font = '700 15px Kalam, cursive'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const w = Math.max(30, ctx.measureText(p.text).width + 18), side = Math.max(w / 2 + 6 - x, 0) + Math.min(this.w - w / 2 - 6 - x, 0);
-    const bx = x - w / 2 + side, by = y - 43;
-    ctx.beginPath(); ctx.moveTo(x, y - 8); ctx.lineTo(x - 6, by + 26); ctx.lineTo(x + 6, by + 26); ctx.closePath(); ctx.fillStyle = C.pencil; ctx.fill();
+    const bx = x - w / 2 + side, by = p.low ? y + 16 : y - 43, tip = p.low ? 8 : -8, foot = p.low ? by + 1 : by + 26;
+    ctx.beginPath(); ctx.moveTo(x, y + tip); ctx.lineTo(x - 6, foot); ctx.lineTo(x + 6, foot); ctx.closePath(); ctx.fillStyle = C.pencil; ctx.fill();
     ctx.beginPath(); ctx.roundRect(bx, by, w, 27, 4); ctx.fill();
     ctx.fillStyle = '#fff'; ctx.fillText(p.text, bx + w / 2, by + 15);
   }
@@ -169,7 +184,7 @@ export class MapView {
     c.addEventListener('pointerdown', (e) => {
       c.setPointerCapture(e.pointerId); const p = local(e); touch.set(e.pointerId, p); moved = 0;
       if (touch.size === 1) {
-        pin = (this.layers.pins || []).find((q) => { const [x, y] = this.toScreen(q.x, q.y); return Math.abs(p[0] - x) < 34 && p[1] > y - 50 && p[1] < y + 16; }) || null;
+        pin = (this.on.drag ? this.layers.pins || [] : []).find((q) => { const [x, y] = this.toScreen(q.x, q.y); return Math.abs(p[0] - x) < 34 && p[1] > y - 50 && p[1] < y + 16; }) || null;
         start = { p, view: { ...this.view } };
         if (this.brush) { pin = null; this.on.brush?.(...this.toWorld(...p), 'start'); }
       } else { pin = null; const q = [...touch.values()]; gap = Math.hypot(q[0][0] - q[1][0], q[0][1] - q[1][1]); }

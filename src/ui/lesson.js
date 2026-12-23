@@ -13,8 +13,9 @@ import { lesson as lessonSteps, decoys, costliest } from '../engine/plan.js';
 const TITLE = { watch: 'Watch', miss: 'Miss it', ask: 'Your turn', write: 'Write it' };
 
 export class Lesson {
-  constructor({ area, stage, root, guide, memory, mode = 'learn', voice, film }) {
-    Object.assign(this, { area, stage, root, guide, memory, mode, voice, film });
+  // steps: another order of steps. left: text of a clock that runs down. locked: landmarks cannot be changed.
+  constructor({ area, stage, root, guide, memory, mode = 'learn', voice, film, steps, left, locked = false }) {
+    Object.assign(this, { area, stage, root, guide, memory, mode, voice, film, steps, left, locked });
     this.g = area.graph;
     this.track = new Track(routePoints(this.g, guide.route));
     this.wrong = new Set(); this.log = []; this.elapsed = 0;
@@ -60,7 +61,7 @@ export class Lesson {
     const n = this.guide.moments.length;
     this.dots = this.guide.moments.map((m, i) => h('span.dot', {}, i + 1));
     this.title = h('span.phase', {}, '');
-    this.clock = h('span.clock', { title: 'Time spent' }, '0 s');
+    this.clock = h('span.clock', { title: this.left ? 'Time left' : 'Time spent' }, this.left?.() ?? '0 s');
     this.line = h('div.caption-line', { 'aria-live': 'polite' });
     this.sub = h('div.caption-sub');
     this.extra = h('div.extra');
@@ -86,14 +87,14 @@ export class Lesson {
   quit() { this.over = true; this.stage.cancel(); this.reject?.(new Cancelled()); }
 
   async run() {
-    const { stage, mode } = this, steps = mode === 'check' ? this.guide.moments.map((m, k) => ({ type: 'ask', k })) : lessonSteps(this.guide);
-    this.queue = steps; this.worst = costliest(this.guide);
+    const { stage, mode } = this, steps = this.steps || (mode === 'check' ? this.guide.moments.map((m, k) => ({ type: 'ask', k })) : lessonSteps(this.guide));
+    this.queue = [...steps]; this.worst = costliest(this.guide);
     this.yellow = stage.world.setPen(this.track.pts, 'route', INK.mark, 1.15, 1);
     this.ink = stage.world.setPen(this.track.pts, 'ink', INK.ink, 0.38);
     this.ink.uTo.value = 0;
     if (mode === 'check') this.yellow.uAlpha.value = 0;
     let t0 = performance.now();
-    this.timer = setInterval(() => { const t = performance.now(); this.elapsed += ((t - t0) / 1000) * (stage.speed || 1); t0 = t; this.clock.textContent = `${Math.round(this.elapsed)} s`; }, 250);
+    this.timer = setInterval(() => { const t = performance.now(); this.elapsed += ((t - t0) / 1000) * (stage.speed || 1); t0 = t; this.clock.textContent = this.left?.() ?? `${Math.round(this.elapsed)} s`; }, 250);
     const s0 = this.spots[0]; // everything needed for the first picture
     const p = this.track.at(s0.from); stage.prepare(p[0], p[1], 330);
     stage.jump(stage.at(this.track, s0.from, { h: 3 }), p[2]);
@@ -168,7 +169,7 @@ export class Lesson {
     world.setMarks(S.marks.filter((m) => m.b >= 0).map((m) => m.b));
     world.setFlags(S.marks.filter((m) => m.b < 0).map((m) => [m.x, m.y]));
     for (const m of S.marks) {
-      const el = h('button.pin.sight', { type: 'button', title: 'Change this landmark', onclick: () => this.#fix(m, el) }, h('span', {}, m.name));
+      const el = this.locked ? h('div.pin.sight', {}, h('span', {}, m.name)) : h('button.pin.sight', { type: 'button', title: 'Change this landmark', onclick: () => this.#fix(m, el) }, h('span', {}, m.name));
       this.root.append(el); this.stage.pin(el, m.x, m.y, m.z, { clamp: 60, top: 60, bottom: 170 });
     }
   }
@@ -239,7 +240,7 @@ export class Lesson {
   async ask(k, step = {}) {
     const { stage, track } = this, m = this.guide.moments[k], S = this.spots[k], check = this.mode === 'check';
     if (k === 0 && !step.again) this.ink.uTo.value = 0;
-    if (this.at === undefined) this.caption('No help this time.', 'Tap the way you go.');
+    if (this.at === undefined) this.caption(check ? 'No help this time.' : 'Now you ride.', 'Tap the way you go.');
     if (S.trap && !step.again && !(await this.#askTrap(k))) return;
     await this.#arrive(k, true);
     this.caption(check ? 'Which way?' : `${m.where}. Which way?`, check || step.again ? '' : 'Drag to look around.');

@@ -1,5 +1,5 @@
 // Runs the real build in a real browser and uses it like a person does.
-// Usage: npm run build && npm run test:browser [-- name-part] [--webkit | --safari]
+// Usage: npm run build && npm run test:browser [-- name-part ...] [--webkit | --safari]
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -8,12 +8,14 @@ import { serve, launch, ready, ride, text } from './kit.mjs';
 import { launchWebDriver } from './webdriver.mjs';
 
 const root = new URL('../../', import.meta.url).pathname, dist = join(root, 'dist');
-if (!existsSync(join(dist, 'by-heart.html'))) { console.error('Run "npm run build" first.'); process.exit(2); }
+if (!existsSync(join(dist, 'private/index.html'))) { console.error('Run "npm run build" first.'); process.exit(2); }
 const DESK = { viewport: { width: 1000, height: 640 } }, PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 };
 const HERO = 'Second ramp left. Flyover: up. Circle: right. Left.', FAST = '?speed=16', QUICK = '?speed=40'; // QUICK: only to reach a later page
 const later = (page, hours) => page.evaluate((h) => { app.memory.now = () => Date.now() + h * 3600e3; }, hours);
 const until = (page, sel, re) => page.waitForFunction(([q, r]) => new RegExp(r).test(document.querySelector(q)?.innerText || ''), [sel, re.source], { timeout: 8000 }).catch(async () => assert.match(await text(page, sel), re));
 const known = (page) => page.evaluate(() => app.memory.inked.length);
+// A store like the one of the private page: late, and it sends every write back, old states too.
+const store = (page, broken = false) => page.evaluate((b) => { const box = window.box = { all: {}, broken: b }, wait = (ms) => new Promise((r) => setTimeout(r, ms)); window.testStore = async (changed) => { if (box.broken) throw new Error('No answer from the store.'); box.changed = changed; return { all: structuredClone(box.all), put: async (id, data) => { await wait(20); if (box.broken) throw new Error('offline'); box.all[id] = data; const old = structuredClone(box.all); setTimeout(() => changed(old), 150); } }; }; }, broken);
 
 const tests = {
   'plan: the page opens on the demo trip with honest numbers': [DESK, async (p, o) => {
@@ -147,15 +149,75 @@ const tests = {
     await o.open(QUICK); await p.click('#learn'); await ride(p); await p.click('#done'); await p.click('#open-real'); const s = await text(p, '.real'); for (const part of ['1,08,655 building outlines', '5,036 landmarks', 'OpenStreetMap contributors', 'ODbL', 'has not been tested on riders in Bengaluru']) assert.ok(s.includes(part), part);
     await p.click('#wipe'); assert.equal(await p.evaluate(() => app.memory.moves.length), 4); await p.click('#wipe'); assert.equal(await p.evaluate(() => app.memory.moves.length), 0);
   }],
-  'test kit: both ways to prepare, the next-day test, and the file': [DESK, async (p, o) => {
-    await p.goto(`${o.url}/study.html`); await p.waitForSelector('#verdict'); assert.match(await text(p, '#verdict'), /No results yet/); await p.click('[data-learn="P1B"]'); await p.waitForSelector('.study-map'); await p.click('#clock'); await p.waitForTimeout(400); assert.match(await text(p, '#clock'), /1:59 left|2:00 left/); await p.click('#finish');
-    await p.click('[data-test="P1B"]'); await p.fill('#sure', '7'); const n = await p.evaluate(() => kit.trips.B.points.length); assert.equal(n, 9);
-    for (let i = 0; i < n; i++) { assert.match(await p.getAttribute('.act a.main', 'href'), /^https:\/\/www\.google\.com\/maps\/@\?api=1&map_action=pano/); const w = await p.evaluate((k) => kit.trips.B.points[k].answer, i); await p.click(`.chip[data-w="${i === 4 ? 'does not know' : w}"]`); }
-    assert.match(await text(p, '#verdict'), /So far, 1 of 10 tests: By Heart 0 passed, plain map 0 passed\. Do not decide yet/); const [d] = await Promise.all([p.waitForEvent('download'), p.click('#csv')]), rows = readFileSync(await d.path(), 'utf8').trim().split('\n'); assert.equal(rows.length, 10); assert.equal(rows.filter((r) => /,1,7,/.test(r)).length, 8);
-    for (const who of ['P1A', 'P3B']) { // the lesson opens on the same route, with a clean memory, and hides the test
-      await p.goto(`${o.url}/study.html`); await p.click(`[data-learn="${who}"]`); const href = await p.getAttribute('#open-lesson', 'href'), want = await p.evaluate((t) => kit.trips[t].guide.sentence, who[2]);
-      await p.goto('about:blank'); await p.goto(`${o.url}/${href.replace('./', QUICK)}`); await ready(p); assert.equal(await text(p, '.sentence'), want); await p.click('#learn'); await ride(p); assert.doesNotMatch(await text(p, '.result'), /tomorrow|check/i); assert.match(await p.evaluate(() => app.memory.key), new RegExp(who.slice(0, 2)));
-    }
+  'test kit: a picture can be replaced or left out for everybody, until the first answer': [PHONE, async (p, o) => {
+    await o.open(); await p.click('#open-real'); await p.click('#open-test'); await p.waitForSelector('#pictures'); assert.equal(await text(p, '#pictures'), 'Check the 18 street pictures'); await p.click('#pictures');
+    const links = await p.evaluate(() => [...document.querySelectorAll('.points a')].map((a) => a.href)); assert.equal(links.length, 18); for (const l of links) assert.match(l, /^https:\/\/www\.google\.com\/maps\/@\?api=1&map_action=pano&viewpoint=12\.9\d+,77\.\d+&heading=\d+&pitch=0&fov=90$/);
+    await p.click('[data-set="A1:Good"]'); await p.click('[data-set="A2:Leave out"]'); await p.click('[data-set="B3:Other link"]'); await p.fill('.other input', 'maps.google.com/x'); await p.click('.other .main'); assert.match(await text(p, '.other .small'), /starts with https/);
+    await p.fill('.other input', 'https://maps.app.goo.gl/abc'); await p.click('.other .main'); await p.goto('about:blank'); await p.goto(`${o.url}/#test`); await p.waitForSelector('#pictures'); assert.match(await text(p, '#pictures'), /\(3 done\)/); // opened again: all still there
+    assert.deepEqual(await p.evaluate(() => [app.kit.points('A').map((q) => q.n), app.kit.points('B')[2].link]), [[1, 3, 4, 5, 6, 7, 8, 9], 'https://maps.app.goo.gl/abc']);
+    await p.evaluate(() => { app.kit.cell({ id: 'P1' }, 'A').answers = { 1: 'left' }; }); await p.click('#pictures'); assert.equal(await p.evaluate(() => [...document.querySelectorAll('.points .seg button')].every((b) => b.disabled)), true); assert.match(await text(p, '.kit'), /cannot change any more/);
+  }],
+  'test kit: By Heart stops by itself after two minutes and leaves no trace in the app': [PHONE, async (p, o) => {
+    await p.goto(`${o.url}/${FAST}#test`); await p.waitForSelector('#P1A'); assert.equal(await p.locator('#P1B').count(), 0); await p.click('#P1A'); await p.click('[data-knows="A0"]'); assert.equal(await p.locator('#start').count(), 0); // both trips are asked about first
+    await p.click('[data-knows="B2"]'); assert.match(await text(p, '#knows-it'), /somebody else for P1/); await p.click('#other'); assert.equal(await p.locator('.chip.on').count(), 0); await p.click('[data-knows="A0"]'); await p.click('[data-knows="B1"]'); assert.equal(await p.locator('#knows-it').count(), 0); await p.click('#start');
+    await p.waitForSelector('#ride-ui div.sight', { state: 'attached' }); assert.match(await text(p, '.clock'), /^[012]:\d\d$/); assert.equal(await p.locator('#ride-ui button.sight').count(), 0); // landmarks are locked
+    await p.waitForSelector('#next', { timeout: 14000 }); assert.match(await text(p, '.kit'), /Time is up/); assert.doesNotMatch(await text(p, '.kit'), /tomorrow|test|check/i); await p.click('#next');
+    const c = await p.evaluate(() => app.kit.data.P1A); assert.deepEqual([c.rounds, c.starts, c.method], [0, 1, 'heart']); assert.ok(Date.now() - c.learned < 20000); assert.match(await text(p, '#row-P1'), /\w{3},? \d\d:\d\d to/);
+    await p.click('#P1B'); assert.match(await text(p, '#rest'), /First a break until \d\d:\d\d/); assert.equal(await p.locator('[data-knows]').count(), 0); await p.click('#back'); await p.click('#P1A'); assert.match(await text(p, '.kit'), /Too early/); await p.click('#back');
+    await p.click('#done'); await ready(p); assert.equal(await text(p, '.sentence'), HERO); assert.equal(await known(p), 0); assert.equal(await p.evaluate(() => app.memory.moves.length), 0);
+  }],
+  'test kit: a finished lesson leaves time to ride once more; mistakes are noted': [DESK, async (p, o) => {
+    await p.goto(`${o.url}/${FAST}#test`); await p.waitForSelector('#P3B'); await p.evaluate(() => { app.kit.seconds = 240; }); await p.click('#P3B'); // more time, because this machine is slower than a phone
+    await p.click('[data-knows="B0"]'); await p.click('[data-knows="A0"]'); await p.click('#start'); await ride(p, { wrong: [1] });
+    assert.equal(await text(p, '.kit .sentence'), 'Left. Second right. Left. Ramp right. Right.'); assert.match(await text(p, '.left'), /^[0-3]:\d\d left$/); await p.click('#again'); await p.waitForSelector('#ride-ui .exit .arrow'); assert.equal(await p.evaluate(() => app.lesson.queue.some((q) => q.type === 'watch')), false); await p.click('#ride-ui .exit[data-right="1"] .arrow'); await p.waitForFunction('app.lesson.log.length === 1 && app.lesson.log[0].right');
+    await p.evaluate(() => { app.kit.seconds = 0; }); await p.waitForSelector('#next'); const c = await p.evaluate(() => app.kit.data.P3B); assert.deepEqual(c.missed, [1]); assert.ok(c.rounds >= 1);
+  }],
+  'test kit: the map stops too; next day the person answers, and a wrong tap can be undone': [PHONE, async (p, o) => {
+    const tomorrow = () => p.evaluate(() => { app.kit.now = () => Date.now() + 24 * 3600e3; app.kit.home(); });
+    await p.goto(`${o.url}/${FAST}#test`); await p.waitForSelector('#P2B'); await p.click('#P2B'); await p.click('[data-knows="A0"]'); await p.click('[data-knows="B0"]'); await p.click('#start'); await p.waitForSelector('.plain-map'); assert.equal(await p.locator('.kit .moves li').count(), 5);
+    assert.match(await text(p, '.kit .moves'), /Turn left onto Mahatma Gandhi Road/); await p.waitForFunction(() => { const c = document.querySelector('.plain-map'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 60 && d[i + 2] > 140) n++; return n > 300; }); // the route is on the map
+    const state = () => p.evaluate(() => { const m = app.kit.map, q = m.layers.pins[1], r = m.canvas.getBoundingClientRect(), s = m.toScreen(q.x, q.y); return { pin: [q.x, q.y], at: [r.left + s[0], r.top + s[1]] }; }), was = await state(); // a finger on the label moves the map, not the end of the trip
+    await p.mouse.move(was.at[0], was.at[1] - 3); await p.mouse.down(); await p.mouse.move(was.at[0] - 60, was.at[1] - 40, { steps: 4 }); await p.mouse.up(); const now = await state(); assert.deepEqual(now.pin, was.pin); assert.ok(was.at[0] - now.at[0] > 40);
+    await p.waitForSelector('#next', { timeout: 12000 }); await p.click('#next'); await tomorrow(); assert.match(await text(p, '#row-P2'), /Check the pictures first/); assert.equal(await p.locator('#P2B').count(), 0); // no test before the pictures are checked
+    await p.click('#pictures'); for (const t of 'AB') for (let n = 1; n < 10; n++) await p.click(`[data-set="${t}${n}:Good"]`); await p.click('#done'); assert.equal(await text(p, '#pictures'), 'All 18 pictures checked'); await p.click('#P2B'); await p.click('[data-sure="7"]');
+    const want = await p.evaluate(() => app.kit.points('B').map((q) => q.answer)); assert.equal(want.length, 9);
+    for (let i = 0; i < 5; i++) { assert.match(await p.getAttribute('#picture', 'href'), /^https:\/\/www\.google\.com\/maps\/@/); await p.click(`[data-w="${i === 4 ? 'does not know' : want[i]}"]`); }
+    await p.click('#back'); assert.equal(await text(p, '.chip.on'), 'does not know'); await p.click(`[data-w="${want[4]}"]`); // the wrong tap is put right
+    await p.goto('about:blank'); await p.goto(`${o.url}/${FAST}#test`); await p.waitForSelector('#P2B'); await tomorrow(); assert.match(await text(p, '#P2B'), /Go on, 5 of 9/); await p.click('#P2B'); assert.match(await text(p, '.kit h1'), /6 of 9/); // the phone closed the page: nothing is lost
+    for (let i = 5; i < 9; i++) await p.click(`[data-w="${i === 8 ? 'left' : want[i]}"]`); await p.fill('#note', 'the lake, "then" MG Road'); await p.click('#finish'); assert.match(await text(p, '#row-P2'), /plain map\s+Done/); assert.equal(await p.locator('#verdict').count(), 0); // no result before all five
+    const [d] = await Promise.all([p.waitForEvent('download'), p.click('#csv')]), rows = readFileSync(await d.path(), 'utf8').trim().split('\r\n'); assert.equal(rows.length, 10); assert.equal(rows.filter((r) => /^P2,B,map,\d,.*,1,,7,No,,1,24\.0,/.test(r)).length, 8); assert.match(rows[9], /,right,left,0,,7,.*"the lake, ""then"" MG Road"$/);
+  }],
+  'test kit: the rule speaks after five people, and asks for five more only if it is not clear': [DESK, async (p, o) => {
+    await p.goto(`${o.url}/#test`); await p.waitForSelector('#P1A');
+    const fill = (from, to, slips) => p.evaluate(([a, b, m]) => { const k = app.kit, t0 = Date.now() - 24 * 3600e3; for (const q of k.ten.slice(a, b)) for (const [t, way] of q.plan) { const pts = k.points(t), miss = m[way][k.ten.indexOf(q) - a]; k.data[q.id + t] = { knows: 0, starts: 1, learned: t0, tested: Date.now(), sure: 5, answers: Object.fromEntries(pts.map((x, i) => [x.n, i < miss ? 'does not know' : x.answer])) }; } k.home(); }, [from, to, slips]);
+    await p.evaluate(() => { for (const t of 'AB') Object.assign(app.kit.cell({ id: 'P1' }, t), { knows: 0, starts: 1, learned: Date.now() - 24 * 3600e3 }); for (const t of 'AB') for (let n = 1; n < 10; n++) app.kit.pictures[t + n] = 'good'; app.kit.home(); }); assert.match(await text(p, '#row-P1'), /Trip A, By Heart\s+Test\s+until .*\s+Trip B, plain map\s+Learned\. Test it after trip A/); // day two starts with the same trip as day one
+    await fill(0, 5, { heart: [0, 0, 0, 0, 1], map: [2, 1, 3, 1, 1] }); assert.match(await text(p, '#verdict'), /^Keep the lesson.*\n+4 of 5 people were better with By Heart\. In all it is 7 answers ahead\. Every answer right: By Heart 4 of 5, plain map 0 of 5\.\s*$/); assert.equal(await p.locator('#P6B').count(), 0);
+    await p.evaluate(() => { app.kit.data.P3A.tested -= 15 * 3600e3; app.kit.data.P4B.knows = 2; app.kit.home(); }); assert.equal(await text(p, '#care'), 'Read this with care. Tested outside 20 to 28 hours: P3. Knew a trip before: P4.');
+    await fill(0, 5, { heart: [0, 1, 1, 0, 2], map: [1, 2, 2, 0, 2] }); assert.match(await text(p, '#verdict'), /Not clear\. Test five more/); assert.equal(await p.locator('#P6B').count(), 1);
+    await fill(5, 10, { heart: [1, 1, 1, 0, 0], map: [2, 3, 3, 2, 0] }); assert.match(await text(p, '#verdict'), /works better than a map, but it is not good enough yet.*\n+7 of 10 people/);
+    await p.click('[data-clear="P1"]'); assert.match(await text(p, '[data-clear="P1"]'), /Delete P1\?/); await p.click('[data-clear="P1"]'); assert.equal(await p.locator('#verdict').count(), 0); assert.equal(await text(p, '#P1A'), 'Learn');
+  }],
+  'test kit: a store that is late and sends old states back loses nothing': [PHONE, async (p, o) => {
+    await o.open(QUICK); await store(p); await p.click('#open-real'); await p.click('#open-test'); await p.waitForSelector('#P1A'); assert.match(await text(p, '.kit'), /go on with another device/);
+    await p.click('#P1A'); await p.click('[data-knows="A0"]'); await p.click('[data-knows="B0"]'); await p.click('#start'); await p.waitForSelector('#next', { timeout: 9000 }); await p.waitForTimeout(250); await p.click('#next'); await p.waitForFunction('box.all.P1A.learned > 0');
+    await p.evaluate(() => { for (const t of 'AB') for (let n = 1; n < 10; n++) app.kit.pictures[t + n] = 'good'; app.kit.save('pictures'); app.kit.now = () => Date.now() + 24 * 3600e3; app.kit.home(); }); await p.click('#P1A'); await p.click('[data-sure="8"]');
+    const want = await p.evaluate(() => app.kit.points('A').map((q) => q.answer)); for (const w of want) { await p.click(`[data-w="${w}"]`); await p.waitForTimeout(90); } await p.fill('#note', 'the park'); await p.click('#finish'); await p.waitForFunction('box.all.P1A.tested > 0'); await p.waitForTimeout(250);
+    const c = await p.evaluate(() => box.all.P1A); assert.deepEqual(Object.values(c.answers), want); assert.deepEqual([c.sure, c.note, c.method, c.starts, c.knows], [8, 'the park', 'heart', 1, 0]); assert.match(await text(p, '#row-P1'), /By Heart\s+Done/);
+  }],
+  'test kit: no store, a broken store, and another device': [PHONE, async (p, o) => {
+    await o.open(QUICK); await store(p, true); await p.click('#open-real'); await p.click('#open-test'); await p.waitForSelector('#retry'); assert.match(await text(p, '.kit'), /cannot be kept.*may forget the answers before tomorrow/s); assert.equal(await text(p, '#here'), 'Only try it as P0'); await p.evaluate(() => { box.broken = false; }); await p.click('#retry'); await p.waitForSelector('#P1A');
+    await p.evaluate(() => { const good = { rev: 18 }; for (const t of 'AB') for (let n = 1; n < 10; n++) good[t + n] = 'good'; Object.assign(box.all, { pictures: good, P1A: { answers: {}, knows: 0, starts: 1, learned: Date.now() - 24 * 3600e3, rev: 5 } }); box.changed(structuredClone(box.all)); }); assert.equal(await text(p, '#P1A'), 'Test'); // the other device did day one
+    await p.click('#P1A'); await p.click('[data-sure="3"]'); await p.waitForSelector('[data-w="left"]'); const top = () => p.evaluate(() => document.querySelector('[data-w="left"]').getBoundingClientRect().top), was = await top();
+    await p.evaluate(() => { box.broken = true; console.warn = () => {}; app.kit.save('P1A'); }); await p.waitForSelector('#unsaved'); assert.match(await text(p, '#unsaved'), /not saved yet/); assert.equal(await top(), was); // the warning does not move the answers under the finger
+    await p.click('[data-w="right"]');
+    await p.click('[data-w="left"]'); await p.evaluate(() => { box.broken = false; document.getElementById('save-now').click(); }); await p.waitForFunction('!document.getElementById("unsaved") && box.all.P1A.answers[2] === "left"'); assert.deepEqual(await p.evaluate(() => box.all.P1A.answers), { 1: 'right', 2: 'left' });
+  }],
+  'private copy: answers and files go to the tools of the page': [PHONE, async (p, o) => {
+    await p.goto(`${o.url}/private.html${QUICK}`); await ready(p); await p.click('#open-real'); await p.click('#open-test'); await p.waitForSelector('#P0A'); assert.match(await text(p, '.kit'), /kept on this private page/); assert.match(await text(p, '#pictures'), /\(2 done\)/); // the real state, not the older one that came first
+    await p.evaluate(() => { Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request: async () => { throw new DOMException('no', 'NotAllowedError'); } } }); }); await p.click('#P0A'); await p.waitForSelector('#dark'); assert.match(await text(p, '#dark'), /Auto-Lock to 5 minutes/); await p.click('#back'); // that page may not keep the screen on
+    await p.click('#pictures'); await p.click('[data-set="B9:Leave out"]'); await p.waitForFunction('claude.rows.get("pictures").B9 === "out"'); await p.click('#done'); await p.evaluate(() => { Object.assign(app.kit.cell({ id: 'P0' }, 'A'), { knows: 0, starts: 1, learned: 1, sure: 1, answers: { 1: 'right' } }); });
+    await p.click('#csv'); await p.waitForFunction('claude.saved.length === 1'); const [name, file] = await p.evaluate(() => claude.saved[0]); assert.equal(name, 'by-heart-24h.csv'); assert.match(file, /^person,trip,way,.*\r\nP0,A,heart,1,Madhava Rao Circle,turn,right,right,1,/);
+    await p.evaluate(() => { claude.refuse = true; }); await p.click('#csv'); await p.waitForSelector('[role="status"]'); assert.match(await text(p, '[role="status"]'), /not saved. The answers are still safe/);
   }],
   'storage blocked: it still teaches, and says that nothing is kept': [PHONE, async (p, o) => {
     await o.open(''); assert.equal(await p.locator('#no-save').count(), 0); await o.open(`blocked.html${QUICK}`); assert.match(await text(p, '#no-save'), /does not let the page save/); await p.click('#learn'); await ride(p); assert.match(await text(p, '.result'), /All 4 right/); await p.click('#done'); await ready(p); assert.match(await text(p, '.due'), /The check counts from/);
@@ -165,8 +227,8 @@ const tests = {
   }],
 };
 
-const args = process.argv.slice(2), only = args.find((a) => !a.startsWith('--')), kind = ['webkit', 'safari'].find((k) => args.includes(`--${k}`));
-const list = Object.entries(tests).filter(([n]) => !only || n.includes(only)), site = await serve(dist), browser = kind ? await launchWebDriver(kind) : await launch();
+const args = process.argv.slice(2), only = args.filter((a) => !a.startsWith('--')), kind = ['webkit', 'safari'].find((k) => args.includes(`--${k}`));
+const list = Object.entries(tests).filter(([n]) => !only.length || only.some((a) => n.includes(a))), site = await serve(dist), browser = kind ? await launchWebDriver(kind) : await launch();
 // A short clip to stand in for a ride video.
 const clip = await (async () => { const dir = mkdtempSync(join(tmpdir(), 'heart-')), chrome = await launch(), c = await chrome.newContext({ recordVideo: { dir, size: { width: 320, height: 180 } }, viewport: { width: 320, height: 180 } }), p = await c.newPage(); await p.setContent('<body style="margin:0;background:linear-gradient(90deg,#789,#dcb)"><h1 style="animation:m 5s linear"></h1><style>@keyframes m{to{margin-left:300px}}</style>ride'); await p.waitForTimeout(5200); await c.close(); const f = await p.video().path(); await chrome.close(); return f; });
 const film = list.some(([n]) => n.startsWith('own video')) ? await clip() : null;

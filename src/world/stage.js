@@ -3,6 +3,7 @@
 
 import { shared } from './materials.js';
 import { World } from './world.js';
+import { awake } from '../awake.js';
 
 export class Cancelled extends Error { constructor() { super('cancelled'); this.name = 'Cancelled'; } }
 
@@ -34,7 +35,7 @@ export class Stage {
 
   start() {
     if (this.running) return;
-    this.running = true; this.last = performance.now();
+    this.running = true; this.last = performance.now(); awake(true);
     const loop = (t) => {
       if (!this.running) return;
       this.raf = requestAnimationFrame(loop);
@@ -43,7 +44,7 @@ export class Stage {
     };
     this.raf = requestAnimationFrame(loop);
   }
-  stop() { this.running = false; cancelAnimationFrame(this.raf); }
+  stop() { this.running = false; cancelAnimationFrame(this.raf); awake(false); }
 
   // --- time. Every animation is a promise. cancel() unwinds them all.
   tween(ms, fn, ease = 'io') {
