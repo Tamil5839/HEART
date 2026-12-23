@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { loadArea, spot } from '../scripts/area.mjs';
 import { findRoute, snapBoth } from '../src/engine/route.js';
 import { makeGuide } from '../src/engine/guide.js';
-import { PEOPLE, TRIPS, decide, score, streetView, testPoints, toCsv, usable } from '../src/engine/trial.js';
+import { PEOPLE, TRIPS, decide, outside, score, streetView, testPoints, toCsv, usable } from '../src/engine/trial.js';
 import { fromCsv, fromStore, report } from '../scripts/results.mjs';
 
 const area = loadArea(), at = (p) => snapBoth(area.snapper, p.x, p.y, 250);
@@ -73,9 +73,12 @@ test('the report hides the results until five people are done, then it says what
   const all = { A: testPoints(area, G.A), B: testPoints(area, G.B) }, t0 = Date.UTC(2026, 0, 5, 12, 30), docs = {}; // invented people
   const add = (p, slips, sure, more = {}) => p.plan.forEach(([t, way]) => { docs[p.id + t] = { knows: 0, starts: 1, rounds: 1, missed: way === 'heart' ? [0] : [], learned: t0, tested: t0 + 24 * 3600e3, sure: sure[way], answers: Object.fromEntries(all[t].map((q) => [q.n, slips[way].includes(q.n) ? 'does not know' : q.answer])), ...more }; });
   const [P0, ...five] = PEOPLE.slice(0, 6), read = () => report(fromStore(docs, all));
+  docs.P0A = { knows: 1, answers: {}, rev: 2 }; assert.doesNotMatch(read(), /P0, the person/); // two answers before the start are not a lesson
+  Object.assign(docs.P0A, { starts: 1, rounds: 1, learned: t0, frames: 5800, shown: 100, screen: '390 x 664' }); assert.match(read(), /0 of 5 people are done[\s\S]*This does not count\.[\s\S]*\| A \| By Heart \| not asked yet \| - \| - \| 1 \| 58 \| 390 x 664 \| - \| - \|\n$/); delete docs.P0A; // P0 shows from day one on
+  assert.deepEqual([19.4, 19.6, 28.4, 28.6].map(outside), [true, false, false, true]); // the second trip follows the first one
   for (const p of five.slice(0, 4)) add(p, { heart: [], map: [1, 2] }, { heart: 9, map: 8 });
   Object.assign(docs, { P5A: { knows: 0, starts: 1, learned: t0, answers: {} } }); let r = read(); assert.match(r, /4 of 5 people are done\. The results stay hidden/); assert.match(r, /P5 \| A: test it from Tue 14:00 to Tue 22:00 \| B: not learned yet/); assert.doesNotMatch(r, /better|of 9|went wrong/); // Indian time
-  add(five[4], { heart: [3], map: [3] }, { heart: 7, map: 2 }, { tested: t0 + 30 * 3600e3, knows: 1 }); Object.assign(docs.P2A, { frames: 1190, shown: 100 }); Object.assign(docs.P3B, { frames: 5900, shown: 100 }); r = read();
+  add(five[4], { heart: [3], map: [3] }, { heart: 7, map: 2 }, { tested: t0 + 30 * 3600e3, knows: 1 }); Object.assign(docs.P2A, { frames: 1190, shown: 100, screen: '390 x 664' }); Object.assign(docs.P3B, { frames: 5900, shown: 100 }); r = read();
   assert.match(r, /^# The 24-hour test\n\n\*\*Keep the lesson\./); assert.match(r, /4 of 5 people were better with By Heart\. In all it is 8 answers ahead\..* in 2 of 32 cases/); // the fifth person has no lead, so two of the 32 patterns are as good
   assert.match(r, /Tested outside 20 to 28 hours: P5 \(A, 30\.0 h\), P5 \(B, 30\.0 h\)/); assert.match(r, /Knew a trip: P5 \(A, partly\)/); assert.match(r, /The street was not smooth: P2 \(A, 12 pictures a second\)\./);
   const first = r.split('They said |\n')[1].split('\n')[1]; assert.ok(first.startsWith(`| A3 ${all.A[2].place}`) && first.includes('| 2 of 3 | does not know |'), first); // what By Heart did not keep comes first

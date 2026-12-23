@@ -5,13 +5,13 @@
 //        node scripts/results.mjs trial.json           the documents of the page store
 import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { PEOPLE, RULE, TRIPS, decide, score, testPoints, usable } from '../src/engine/trial.js';
+import { PEOPLE, RULE, TRIPS, decide, outside, score, testPoints, usable } from '../src/engine/trial.js';
 
 const HOUR = 3600e3, SURE = 7, SMOOTH = 25, KNEW = ['No', 'Partly', 'Yes'], WAY = { heart: 'By Heart', map: 'plain map' };
 const real = PEOPLE.filter((p) => !p.trial), when = (t) => new Date(t).toLocaleString('en-GB', { timeZone: 'Asia/Kolkata', weekday: 'short', hour: '2-digit', minute: '2-digit' });
 
 // --- reading. Both readers give the same thing: one entry for each person and trip.
-const entry = (p, trip, way, c, points) => ({ id: p.id, trip, way, first: p.plan[0][0] === trip, done: Boolean(c.tested), learned: c.learned, tested: c.tested, hours: (c.tested - c.learned) / HOUR, sure: c.sure, knew: c.knows ?? 0, rounds: c.rounds ?? 0, starts: c.starts ?? 0, fps: c.shown ? Math.round(c.frames / c.shown) : c.fps, saw: c.note || '', points });
+const entry = (p, trip, way, c, points) => ({ id: p.id, trip, way, first: p.plan[0][0] === trip, done: Boolean(c.tested), learned: c.learned, tested: c.tested, hours: (c.tested - c.learned) / HOUR, sure: c.sure, knew: c.knows ?? 0, rounds: c.rounds ?? 0, starts: c.starts ?? 0, fps: c.shown ? Math.round(c.frames / c.shown) : c.fps, screen: c.screen || '', saw: c.note || '', points });
 
 // docs: { P1A: { answers, learned, tested, ... }, pictures: { A1: 'good', ... } }. all: { A: test points, B: test points }
 export function fromStore(docs, all) {
@@ -33,7 +33,7 @@ export function fromCsv(text) {
   return PEOPLE.flatMap((p) => p.plan.map(([t, way]) => {
     const mine = list.filter((r) => r.person === p.id && r.trip === t), r = mine[0] || {};
     if (mine.some((x) => x.way !== way)) throw new Error(`${p.id}, trip ${t}: the file says ${r.way}, the plan says ${way}`);
-    return entry(p, t, way, { learned: time(r.learned_at), tested: time(r.tested_at), sure: r.sure ? Number(r.sure) : undefined, knows: Math.max(0, KNEW.indexOf(r.knew_the_way)), rounds: Number(r.rounds || 0), starts: Number(r.starts || 0), fps: r.fps ? Number(r.fps) : undefined, note: r.saw },
+    return entry(p, t, way, { learned: time(r.learned_at), tested: time(r.tested_at), sure: r.sure ? Number(r.sure) : undefined, knows: Math.max(0, KNEW.indexOf(r.knew_the_way)), rounds: Number(r.rounds || 0), starts: Number(r.starts || 0), fps: r.fps ? Number(r.fps) : undefined, screen: r.screen, note: r.saw },
       mine.map((x) => ({ n: Number(x.point), place: x.place, type: x.type, answer: x.answer, given: x.given, slip: x.wrong_in_lesson === '' ? null : x.wrong_in_lesson === '1' })));
   }));
 }
@@ -58,7 +58,7 @@ export function report(entries) {
     say(`**${d.text}**`, `${d.more} of ${d.n} people were better with By Heart. In all it is ${Math.abs(d.gain)} answers ${d.gain < 0 ? 'behind' : 'ahead'}. Every answer right: By Heart ${d.heart} of ${d.n}, plain map ${d.map} of ${d.n}.${d.gain > 0 ? ` If both ways were equally good, chance alone would still give a lead like this or a bigger one in ${as} of ${2 ** lead.length} cases.` : ''}`,
       table(['Person', 'First', 'By Heart', 'Plain map', 'Lead'], people.map((p, i) => { const { heart: h, map: m } = of(p); return [p.id, h.first ? 'By Heart' : 'Plain map', `${marks(h).right} of ${marks(h).of} (trip ${h.trip})`, `${marks(m).right} of ${marks(m).of} (trip ${m.trip})`, `${lead[i] > 0 ? '+' : ''}${Math.round(lead[i] * 10) / 10}`]; })));
     const who = (text, f, more = (e) => e.trip) => { const l = mine.filter(f); return l.length ? `- ${text}: ${l.map((e) => `${e.id} (${more(e)})`).join(', ')}.` : ''; };
-    const care = [who(`Tested outside ${RULE.hours[0]} to ${RULE.hours[1]} hours`, (e) => e.hours < RULE.hours[0] || e.hours > RULE.hours[1] + 0.5, (e) => `${e.trip}, ${e.hours.toFixed(1)} h`), who('Knew a trip', (e) => e.knew > 0, (e) => `${e.trip}, ${KNEW[e.knew].toLowerCase()}`), who('Started a trip twice', (e) => e.starts > 1), who('Did not reach the end of the lesson in the two minutes', (e) => e.way === 'heart' && !e.rounds), who('The street was not smooth', (e) => e.fps < SMOOTH, (e) => `${e.trip}, ${e.fps} pictures a second`)].filter(Boolean);
+    const care = [who(`Tested outside ${RULE.hours[0]} to ${RULE.hours[1]} hours`, (e) => outside(e.hours), (e) => `${e.trip}, ${e.hours.toFixed(1)} h`), who('Knew a trip', (e) => e.knew > 0, (e) => `${e.trip}, ${KNEW[e.knew].toLowerCase()}`), who('Started a trip twice', (e) => e.starts > 1), who('Did not reach the end of the lesson in the two minutes', (e) => e.way === 'heart' && !e.rounds), who('The street was not smooth', (e) => e.fps < SMOOTH, (e) => `${e.trip}, ${e.fps} pictures a second`)].filter(Boolean);
     say('## Read this with care', care.length ? care.join('\n') : 'Nothing unusual.');
 
     const places = [...new Map(all(mine).map((q) => [q.place + q.n, q])).keys()], at = (list, key, t) => list.filter((e) => e.trip === t).flatMap((e) => e.points.filter((q) => q.place + q.n === key));
@@ -75,8 +75,8 @@ export function report(entries) {
     say('## Mistakes in the lesson', slips.length ? `Turns that were wrong in the lesson: ${share(slips)} were right the next day. Turns that were right in the lesson: ${share(clean)}.` : 'Nobody made a mistake in the lesson, or nobody reached the questions.');
     const saw = mine.filter((e) => e.saw); if (saw.length) say('## What they saw in their head', saw.map((e) => `- ${e.id}, ${WAY[e.way]}, trip ${e.trip}: ${e.saw.replace(/\s+/g, ' ')}`).join('\n'));
   }
-  const zero = entries.filter((e) => e.id === 'P0' && e.done);
-  if (zero.length) say('## P0, the person who runs the test', 'This does not count.', table(['Trip', 'Way', 'Right', 'Sure', 'Hours after', 'Times to the end of the lesson', 'Pictures a second', 'Wrong'], zero.map((e) => [e.trip, WAY[e.way], `${marks(e).right} of ${marks(e).of}`, e.sure ?? '-', e.hours.toFixed(1), e.way === 'heart' ? e.rounds : '-', e.fps ?? '-', e.points.filter((q) => !right(q)).map((q) => `${q.n} ${q.place}: said ${q.given}, right is ${q.answer}`).join('; ') || '-'])));
+  const zero = entries.filter((e) => e.id === 'P0' && e.learned); // from day one on: P0 finds the weak points
+  if (zero.length) say('## P0, the person who runs the test', 'This does not count.', table(['Trip', 'Way', 'Right', 'Sure', 'Hours after', 'Times to the end of the lesson', 'Pictures a second', 'Screen', 'Wrong', 'Note'], zero.map((e) => [e.trip, WAY[e.way], e.done ? `${marks(e).right} of ${marks(e).of}` : 'not asked yet', e.sure ?? '-', e.done ? e.hours.toFixed(1) : '-', e.way === 'heart' ? e.rounds : '-', e.fps ?? '-', e.screen || '-', e.points.filter((q) => q.given !== undefined && !right(q)).map((q) => `${q.n} ${q.place}: said ${q.given}, right is ${q.answer}`).join('; ') || '-', e.saw.replace(/\s+/g, ' ') || '-'])));
   return `${out.join('\n\n')}\n`;
 }
 

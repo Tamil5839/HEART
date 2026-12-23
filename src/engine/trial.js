@@ -71,6 +71,8 @@ export function score(points, answers = {}) {
 //    to get lost, so only "all right" counts.
 // What this rule can see and what it cannot: node scripts/rule.mjs
 export const RULE = { hours: [20, 28], five: { people: 4, answers: 5, stop: 1 }, ten: { people: 7, answers: 10 }, pass: 0.8 };
+// Half an hour is allowed on both sides: the second trip follows the first one.
+export const outside = (hours) => hours < RULE.hours[0] - 0.5 || hours > RULE.hours[1] + 0.5;
 
 // pairs: [{ heart: score, map: score }], one for each of 5 or 10 people.
 export function decide(pairs) {

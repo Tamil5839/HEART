@@ -49,14 +49,16 @@ export async function ride(page, { wrong = [], keys = false, alarmWrong = false,
   let last = '', slipped = false, written = false;
   for (let n = 0; n < 4000; n++) {
     const s = await page.evaluate(() => {
-      const u = document.getElementById('ride-ui'), q = (x) => u.querySelector(x);
-      return { on: document.body.dataset.screen === 'ride', step: u.dataset.step, k: u.dataset.k ? Number(u.dataset.k) : NaN, line: q('.caption-line')?.textContent, sub: q('.caption-sub')?.textContent,
+      const u = document.getElementById('ride-ui'), q = (x) => u.querySelector(x), strip = q('.strip'), r = q('.caption-line')?.getBoundingClientRect(); let covered = false;
+      if (r?.width && q('.caption-line').textContent) { strip.style.pointerEvents = 'auto'; covered = !document.elementFromPoint(r.left + 6, r.top + 13)?.closest('.strip'); strip.style.pointerEvents = ''; } // can the person read it?
+      return { covered, on: document.body.dataset.screen === 'ride', step: u.dataset.step, k: u.dataset.k ? Number(u.dataset.k) : NaN, line: q('.caption-line')?.textContent, sub: q('.caption-sub')?.textContent,
         exits: [...u.querySelectorAll('.exit:not([disabled])')].map((e) => ({ right: e.dataset.right === '1', name: e.getAttribute('aria-label') })),
         chips: [...u.querySelectorAll('.strip .chip')].filter((c) => !u.querySelector('.strip .chip.ok, .strip .chip.no')).map((c) => c.textContent), write: Boolean(q('.write .chip:not([disabled])')) };
     });
     s.k ??= NaN; // WebDriver sends NaN as null
     if (!s.on) return seen;
     const id = `${s.step}|${s.k}|${s.line}`;
+    if (s.covered) throw new Error(`Something lies on top of the instruction "${s.line}"`);
     if (id !== last) { seen.push(s); last = id; }
     if (stopAt && stopAt(s)) return seen;
     if (s.exits.length) {

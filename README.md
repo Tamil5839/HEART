@@ -76,7 +76,7 @@ The practice area is 9.5 by 6 km, from Basavanagudi to Indiranagar. To move it, 
 | Command | What it does |
 |---|---|
 | `npm test` | Engine and tools, a few seconds |
-| `npm run test:browser` | 30 flows in Chromium on the finished build. Run `npm run build` first. Needs Playwright |
+| `npm run test:browser` | 32 flows in Chromium on the finished build. Run `npm run build` first. Needs Playwright |
 | `npm run test:webkit` | The same flows in WebKit, on Linux |
 | `npm run test:safari` | The same flows in Safari on a Mac. Run `safaridriver --enable` one time before. **I could not test this command here** |
 | `npm run study` | The study on 240 random trips. Needs the pipeline data |

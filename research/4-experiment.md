@@ -51,7 +51,7 @@ P6 to P10 are only needed if the result is not clear. Over ten people, By Heart 
 ## Before the first person
 
 1. **Check the 18 pictures, alone.** Done on 23 December 2026: all 18 are marked good. Google Maps is blocked on my machine, so I have not seen them myself. The app does not start day two before each picture has a mark.
-2. **Be person P0.** Do day one and day two on yourself. It does not count, because you have seen the answers. You do it to find the weak points of the plan. Look at two things: is the ride smooth on your iPhone, and does the lesson come to its end before the time is up? If not, stop here and repair that first.
+2. **Be person P0.** Do all of it on yourself, both days at once. That takes about 15 minutes. P0 does not count, because you have seen the answers, so you do not have to wait for a night. You do it to find the weak points of the plan. The page leads you from one step to the next, and it asks you what was unclear. Look at two things: is the ride smooth on your iPhone, and does the lesson come to its end before the time is up? If not, stop here and repair that first.
 3. **Find five people.** They must not know the two trips. Best are people who do not ride in Basavanagudi, Richmond Town, Shivajinagar or Indiranagar every week. The app gives you the question. If somebody knows a trip well, take another person. A message that you can send:
 
    > Hey! I'm trying out two ways to learn a route before you ride it. Takes about 12 minutes on my phone, plus a 10 minute call the next day. Do you have time this week?
@@ -63,7 +63,7 @@ P6 to P10 are only needed if the result is not clear. Over ten people, By Heart 
 
 | Minute | You do | You say |
 |---|---|---|
-| 0 | Open the person. Tap the two answers | "I am testing two ways to prepare for a trip. I am not testing you. You can stop at any time." Then the two questions on the screen |
+| 0 | Open the person. There are two questions, one after the other | "I am testing two ways to prepare for a trip. I am not testing you. You can stop at any time." Then the two questions on the screen |
 | 2 | Start the two minutes and hand over the phone. Do not help | The sentence on the screen |
 | 4 | Take the phone back. Five minutes of break | Anything, but not about roads |
 | 9 | The second trip, in the same way | The sentence on the screen |
@@ -76,7 +76,7 @@ If something goes wrong in the two minutes, press *Clear* and take another perso
 ## Day two, 10 minutes, 20 to 28 hours later
 
 1. Sit side by side, or make a call. In a call, press *Copy the link* and send it. They open the picture on their own screen. If Google shows a small map with the picture, hide it first: with a map, a person can find the way without any memory.
-2. The trip that came first on day one also comes first now.
+2. The trip that came first on day one also comes first now. The page goes on with the second trip by itself.
 3. The app asks for their confidence, and then for nine places in riding order. Five are decisions of the trip. Four are places where the right answer is "straight". Without those four, a person who always says "turn" would look good.
 4. Read the questions word for word. Do not say if an answer is right. A wrong tap can be undone with *Back*.
 5. At the end, tell them that this was a test of two ways to prepare, and thank them.

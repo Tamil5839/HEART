@@ -60,9 +60,11 @@ The last two matter most, because they do not come from the same map. Satellite 
 ## Does it work in a browser?
 
 - **38 unit tests and one check of the source code** pass. (`npm test`)
-- **30 flows in Chromium and the same 30 in WebKit** pass. WebKit is the engine of Safari. The flows use the finished build like a person does: a full lesson with a mistake, keyboard only, phone size, quit in the middle, the check after a night, a corrected landmark, your own video, no network, storage blocked, no 3D, and both days of the five-person test. (`npm run test:browser`, `npm run test:webkit`)
+- **32 flows in Chromium and the same 32 in WebKit** pass. WebKit is the engine of Safari. The flows use the finished build like a person does: a full lesson with a mistake, keyboard only, phone size, quit in the middle, the check after a night, a corrected landmark, your own video, no network, storage blocked, no 3D, and both days of the five-person test. (`npm run test:browser`, `npm run test:webkit`)
 - No console errors. No request to any other server.
 - I also looked at every main screen myself, in both engines, at desktop and phone size.
+
+**The two minutes of the test.** An automatic rider that needs 3 s for each answer finishes the lesson of trip A in 89 s, on a screen of 390 by 660. So 31 s are left for a second ride.
 
 **The 90 seconds.** With an automatic rider, the demo lesson takes 64 s if each answer takes 1.5 s, and 75 s if each answer takes 3 s. With one mistake it takes 73 s. A real person will be slower at first.
 
@@ -92,6 +94,9 @@ These were real faults, mostly mine. All are fixed.
 | On the private page, the test kept 1 answer of 9 | A stand-in for the store of that page, which sends every write back late | A lost day two, and nobody would have seen it |
 | A finger could move the end of the trip on the plain map | Reading the code | The map group would learn from a wrong map |
 | In the test, the warning "not saved yet" pushed the page down | One flow passed in one WebKit run and failed in the next. Then I measured what a finger hits | A tap on an answer hits nothing, just when the network is bad |
+| In the test, the start button came only after a second answer, and below the edge of the screen. Nothing said so | The first real try by the person who runs the test. The page had one answer and no start | The two minutes never start, and the person thinks that the test is done. My checks missed it, because they knew where to tap. Now each tap opens the next step, and a flow on a small phone fails if the next button is out of view |
+| In the step "Write it", the page lay on top of its own instruction ("Tap the moves in order") | Looking at each step of the lesson again, after the first real try had stopped | A person sees numbers and words and must guess what to do. Now the check of every lesson fails if something covers an instruction |
+| With nine moves on a low screen, the first three or four lines were above the screen, two answers were cut at the edge, and the dots at the top ran under the sound button | The same look | A long trip was hard to use on a small phone. Now the page scrolls and the dots shrink |
 | If the phone took the 3D memory away and did not give it back, the street stayed white | I took it away on purpose, during and between lessons | A person looks at nothing for two minutes. Now the app makes a new canvas |
 | If a browser could not open 3D at all, the start button seemed dead, but the test noted "learned" | I switched 3D off on purpose | An empty lesson in the results |
 | Three of the 18 picture points were 11 to 19 m beside the road that you ride | Measuring each point against the route | Street View could open on another road |

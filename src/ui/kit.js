@@ -14,15 +14,20 @@ import { findRoute, snapBoth } from '../engine/route.js';
 import { callMark, makeGuide, say } from '../engine/guide.js';
 import { lesson as lessonSteps } from '../engine/plan.js';
 import { pointAt } from '../engine/graph.js';
-import { PEOPLE, RULE, TRIPS, decide, score, testPoints, toCsv, usable } from '../engine/trial.js';
+import { PEOPLE, RULE, TRIPS, decide, outside, score, testPoints, toCsv, usable } from '../engine/trial.js';
 
-const SECONDS = 120, HOUR = 3600e3, BREAK = 5 * 60e3, KEY = 'by-heart-test-1';
+const SECONDS = 120, HOUR = 3600e3, SLACK = 0.5, BREAK = 5 * 60e3, KEY = 'by-heart-test-1';
 const WAY = { heart: 'By Heart', map: 'Plain map' }, KNOWS = ['No', 'Partly', 'Yes'];
 const when = (t) => new Date(t).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
 const clockTime = (t) => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 const span = (a, b) => (new Date(a).toDateString() === new Date(b).toDateString() ? `${when(a)} to ${clockTime(b)}` : `${when(a)} to ${when(b)}`);
 const button = (text, onclick, props = {}) => h(props.main ? 'button.main' : props.quiet ? 'button.quiet' : 'button', { type: 'button', onclick, id: props.id, disabled: props.disabled }, text);
 const act = (...kids) => h('div.act', {}, kids);
+// Answers. A tap opens the next screen, with new answers in the same place. So
+// for a moment they do not react: a double tap must not answer two questions.
+const chips = (kids, tight) => { const d = h(`div.chips${tight ? '.tight' : ''}`, {}, kids); d.inert = true; setTimeout(() => { d.inert = false; }, 300); return d; };
+const copier = (text, what, other, props) => { const b = button(text, async () => { try { await navigator.clipboard.writeText(what); b.textContent = 'Copied'; } catch { b.textContent = other; } }, props); return b; };
+const INVITE = 'Hey! I\'m trying out two ways to learn a route before you ride it. Takes about 12 minutes on my phone, plus a 10 minute call the next day. Do you have time this week?';
 const compass = (d) => ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][Math.round(d / 45) % 8];
 
 // This browser keeps the answers, or the page brings its own store. See scripts/private.mjs.
@@ -103,26 +108,36 @@ export class Kit {
   get unseen() { return Object.values(this.trips).flatMap((t) => t.points.map((p) => t.id + p.n)).filter((id) => !this.pictures[id]).length; }
   get locked() { return this.ten.some((p) => p.plan.some(([t]) => Object.keys(this.cell(p, t).answers || {}).length)); }
 
+  // The one blue button of the overview is the next step: first a trip that is
+  // due for the questions, then the next trip to learn.
+  #next(people) {
+    const all = people.flatMap((p) => p.plan.map(([t]) => ({ id: p.id + t, p, t, c: this.cell(p, t) })));
+    return this.unseen ? null : (all.find(({ p, t, c }) => c.learned && !c.tested && (p.trial ? p.plan.every(([q]) => this.cell(p, q).learned) : this.now() >= this.#from(p, t) || Object.keys(c.answers || {}).length)) || all.find(({ c }) => !c.learned))?.id;
+  }
+  // From 20 hours on. The second trip comes right after the first one, so it may be a little younger.
+  #from(p, t) { return this.cell(p, t).learned + (RULE.hours[0] - (this.cell(p, p.plan[0][0]).tested ? SLACK : 0)) * HOUR; }
+
   home(last) { // last: the person who was here just now
     awake(false);
     const total = Object.values(this.trips).reduce((n, t) => n + t.points.length, 0), seen = total - this.unseen, five = this.result(this.five), ten = five?.act === 'more' && this.result(this.ten);
-    const people = PEOPLE.filter((p) => !p.later || five?.act === 'more');
+    const people = PEOPLE.filter((p) => !p.later || five?.act === 'more'), next = this.#next(people);
     this.#show('home', [
       h('h1', {}, 'Does it last 24 hours?'),
       h('p', {}, 'Five people learn two real trips, one with By Heart and one with a plain map. Both ways get two minutes and the same simple route. The next day each person says the way at street pictures.'),
       five ? this.#verdict(ten || five, ten ? this.ten : this.five) : null,
-      h('h2', {}, '1. Alone, before the first person'),
-      act(button(seen < total ? `Check the ${total} street pictures${seen ? ` (${seen} done)` : ''}` : `All ${total} pictures checked`, () => this.checkPictures(), { main: seen < total, id: 'pictures' })),
+      ...(seen < total ? [h('h2', {}, '1. Alone, before the first person'), act(button(`Check the ${total} street pictures${seen ? ` (${seen} done)` : ''}`, () => this.checkPictures(), { main: true, id: 'pictures' }))]
+        : [h('h2.done', {}, `1. All ${total} pictures checked `, button('Look again', () => this.checkPictures(), { quiet: true, id: 'pictures' }))]),
       h('h2', {}, '2. The people'),
-      h('p', {}, 'P0 is you. Try both ways on yourself first. P0 does not count.'),
+      h('p', {}, 'P0 is you. First try all of it on yourself, about 15 minutes. P0 does not count.', next ? ' The blue button is the next step.' : ''),
       h('details', { id: 'how' }, h('summary', {}, 'How to run it'), h('ul.rules', {}, [
+        ['The five people: ', 'take people who do not ride every week in Basavanagudi, Richmond Town, Shivajinagar or Indiranagar. ', copier('Copy a message for them', INVITE, INVITE, { id: 'invite' })],
         ['Your phone: ', 'switch on Do Not Disturb, and switch off Low Power Mode. Set Auto-Lock to 5 minutes. If not, the screen goes dark while somebody reads.'],
         ['Day one, 12 minutes: ', 'the left trip, a break of five minutes, the right trip. Do not help. Do not say that you will ask about the trips.'],
         ['Before you go: ', '"Can I call you tomorrow for ten minutes?"'],
         ['Day two, 10 minutes: ', `${RULE.hours[0]} to ${RULE.hours[1]} hours later, again the left trip first. Side by side or in a call. In a call, send the link of each picture. They look at the picture only, not at a map.`],
         ['If something goes wrong ', 'in the two minutes, or somebody drops out, press Clear and take another person for that code.'],
-      ].map(([a, b]) => h('li', {}, h('b', {}, a), b)))),
-      h('table', {}, h('tbody', {}, people.map((p) => h('tr', { id: `row-${p.id}` }, h('th', {}, p.id, this.#empty(p) ? null : this.#clear(p)), p.plan.map((q, i) => h('td', {}, this.#status(p, q, i))))))),
+      ].map(([a, ...b]) => h('li', {}, h('b', {}, a), b)))),
+      h('table', {}, h('tbody', {}, people.map((p) => h('tr', { id: `row-${p.id}` }, h('th', {}, p.id, this.#empty(p) ? null : this.#clear(p)), p.plan.map((q, i) => h('td', {}, this.#status(p, q, i, next))))))),
       five ? null : h('p.small', {}, 'The results show when all five people are done.'),
       h('h2', {}, '3. The rule, fixed before the first person'),
       h('ul.rules', {}, h('li', {}, h('b', {}, 'Better than a map: '), `at least ${RULE.five.people} of 5 people get more answers right with By Heart, and at least ${RULE.five.answers} more in all.`),
@@ -131,7 +146,8 @@ export class Kit {
       act(button('Save the answers as a file', () => this.csv(), { id: 'csv' }), button('Back to the app', () => this.leave(), { id: 'done' })),
       h('p.small', {}, `Use the codes, not names. ${this.shared ? 'The answers are kept on this private page. You can go on with another device.' : 'The answers are kept in this browser only. Use the same device on both days.'}`),
     ]);
-    if (last) document.getElementById(`row-${last.id}`)?.scrollIntoView({ block: 'center' });
+    if (last && !five) document.getElementById(`row-${last.id}`)?.scrollIntoView({ block: 'center' }); // the result is at the top
+    if (next) document.getElementById(next)?.scrollIntoView({ block: 'nearest' });
   }
   #empty(p) { return p.plan.every(([t]) => this.cell(p, t).knows === undefined && !this.cell(p, t).starts); }
   #wipe(p) { for (const [t] of p.plan) { this.data[p.id + t] = { answers: {}, rev: this.cell(p, t).rev }; this.save(p.id + t); } }
@@ -139,19 +155,19 @@ export class Kit {
     const b = button('Clear', () => { if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = `Delete ${p.id}?`; return; } this.#wipe(p); this.home(p); }, { quiet: true });
     b.dataset.clear = p.id; return b;
   }
-  #status(p, [t, m], i) {
-    const c = this.cell(p, t), n = this.points(t).length, got = Object.keys(c.answers || {}).length, go = (text, fn, note) => [button(text, fn, { id: `${p.id}${t}` }), note ? h('span', {}, note) : null];
-    const from = c.learned + RULE.hours[0] * HOUR, to = c.learned + RULE.hours[1] * HOUR, early = !p.trial && this.now() < from;
+  #status(p, [t, m], i, next) {
+    const c = this.cell(p, t), n = this.points(t).length, got = Object.keys(c.answers || {}).length, go = (text, fn, note) => [button(text, fn, { id: `${p.id}${t}`, main: next === p.id + t }), note ? h('span', {}, note) : null];
+    const from = this.#from(p, t), to = c.learned + RULE.hours[1] * HOUR, early = !p.trial && this.now() < from;
     const other = this.cell(p, p.plan[0][0]), wait = i && (c.learned ? !c.tested && !other.tested : !other.learned); // both days start with the left trip
     return [h('b', {}, `Trip ${t}, ${m === 'map' ? 'plain map' : WAY[m]}`),
-      ...(wait ? [h('span', {}, `${c.learned ? 'Learned. Test it ' : ''}after trip ${p.plan[0][0]}`)] : !c.learned ? go('Learn', () => this.before(p, t, m), c.starts ? 'was stopped' : '')
+      ...(wait ? [h('span', {}, `${c.learned ? 'Learned. Test it ' : ''}after trip ${p.plan[0][0]}`)] : !c.learned ? go('Learn', () => this.before(p, t, m), c.starts ? 'was stopped' : !i && c.knows !== undefined ? 'not started yet' : '')
         : !c.tested && !p.trial && !early && this.unseen ? [h('span', {}, 'Check the pictures first')]
         : !c.tested ? go(got ? `Go on, ${got} of ${n}` : 'Test', () => this.test(p, t), p.trial ? 'any time' : early ? span(from, to) : this.now() > to ? 'late, do it soon' : `until ${when(to)}`)
           : p.trial || this.result(this.five) ? go('See', () => this.see(p, t, m), `${score(this.points(t), c.answers).right} of ${n} right`) : [h('span', {}, 'Done')])];
   }
   #verdict(d, people) {
     const odd = (text, f) => { const who = people.filter((p) => p.plan.some(([t]) => f(this.cell(p, t)))).map((p) => p.id); return who.length ? `${text}: ${who.join(', ')}. ` : ''; };
-    const care = odd(`Tested outside ${RULE.hours[0]} to ${RULE.hours[1]} hours`, (c) => { const n = (c.tested - c.learned) / HOUR; return n < RULE.hours[0] || n > RULE.hours[1] + 0.5; }) + odd('Knew a trip before', (c) => c.knows === 2) + odd('Started a trip twice', (c) => c.starts > 1);
+    const care = odd(`Tested outside ${RULE.hours[0]} to ${RULE.hours[1]} hours`, (c) => outside((c.tested - c.learned) / HOUR)) + odd('Knew a trip before', (c) => c.knows === 2) + odd('Started a trip twice', (c) => c.starts > 1);
     return h('div.verdict', { id: 'verdict' }, h('p.big', {}, d.text), h('p', {}, `${d.more} of ${d.n} people were better with By Heart. In all it is ${Math.abs(d.gain)} answers ${d.gain < 0 ? 'behind' : 'ahead'}. Every answer right: By Heart ${d.heart} of ${d.n}, plain map ${d.map} of ${d.n}.`), care ? h('p', { id: 'care' }, h('b', {}, 'Read this with care. '), care) : null);
   }
 
@@ -179,28 +195,34 @@ export class Kit {
       act(button('Done', () => this.home(), { main: true, id: 'done' }))]);
   }
 
-  // --- day one: two minutes, then the phone comes back.
-  // Both trips are asked about before the first one, so that nobody has to be
-  // replaced half way.
+  // --- day one: two minutes, then the phone comes back. One thing on each screen,
+  // and each answer opens the next screen, so that nobody has to look for the
+  // next step. Both trips are asked about before the first one, so that nobody
+  // has to be replaced half way.
   before(p, t, m) {
-    const c = this.cell(p, t), first = p.plan[0][0] === t, rest = first ? 0 : this.cell(p, p.plan[0][0]).learned + BREAK, out = h('div', {});
+    const i = p.plan.findIndex(([q]) => this.cell(p, q).knows === undefined);
+    if (i < 0) this.#ready(p, t, m, () => this.home(p)); else this.#knows(p, t, m, i);
+  }
+  #knows(p, t, m, i) {
+    const [q] = p.plan[i], T = this.trips[q], x = this.cell(p, q), area = T.areas[0] === T.from.name ? '' : ` in ${T.areas[0]}`;
+    const pick = (k) => { x.knows = k; this.save(p.id + q); if (i) this.#ready(p, t, m, () => this.#knows(p, t, m, i)); else this.#knows(p, t, m, 1); };
+    this.#show('knows', [h('h1', {}, `${p.id}: question ${i + 1} of 2`), h('p', {}, p.trial ? 'You are the person now. Answer for yourself.' : 'Ask:'), h('p.say', {}, `Do you know the way from ${T.from.name}${area} to ${T.to.name} in ${T.areas[1]}?`),
+      chips(KNOWS.map((text, k) => h(`button.chip${x.knows === k ? '.on' : ''}`, { type: 'button', 'data-knows': `${q}${k}`, onclick: () => pick(k) }, text))),
+      act(button('Back', () => (i ? this.#knows(p, t, m, 0) : this.home(p)), { quiet: true, id: 'back' }))]);
+  }
+  #ready(p, t, m, back) {
+    const c = this.cell(p, t), T = this.trips[t], rest = p.plan[0][0] === t ? 0 : this.cell(p, p.plan[0][0]).learned + BREAK, old = !p.trial && p.plan.some(([q]) => this.cell(p, q).knows === 2);
     const dark = h('p', { id: 'dark', hidden: true }, h('b', {}, 'This page cannot keep the screen on. '), 'On an iPhone, first switch off Low Power Mode and set Auto-Lock to 5 minutes (Settings, Display & Brightness).'); awake(true).then((on) => { dark.hidden = on; });
-    const open = p.plan.map(([q]) => q).filter((q) => this.cell(p, q).knows === undefined || first);
-    const go = () => {
-      if (p.plan.some(([q]) => this.cell(p, q).knows === undefined)) return;
-      const old = p.plan.some(([q]) => this.cell(p, q).knows === 2) && !p.trial;
-      clear(out).append(...(old ? [h('p', { id: 'knows-it' }, h('b', {}, `Take somebody else for ${p.id}. `), 'This person would answer from an old memory.'), act(button('Somebody else is here', () => { this.#wipe(p); this.before(p, t, m); }, { id: 'other' }))] : []),
-        h('p', {}, 'Say:'), h('p.say', {}, 'You have two minutes to learn this trip, so that you could ride it without a map. Use all the time. It stops by itself.'), h('p', {}, 'Then give them the phone. Do not help.'),
-        act(button('Start the two minutes', () => { if (m === 'heart' && !this.app.street()) { this.#flat(p); return; } Object.assign(c, { method: m, starts: (c.starts || 0) + 1, missed: [], rounds: 0, frames: 0, shown: 0 }); this.save(p.id + t); this.#begin(p, t, m); }, { main: !old, id: 'start' })));
+    const start = () => {
+      if (m === 'heart' && !this.app.street()) { this.#flat(p); return; }
+      Object.assign(c, { method: m, starts: (c.starts || 0) + 1, missed: [], rounds: 0, frames: 0, shown: 0, screen: `${innerWidth} x ${innerHeight}` }); this.save(p.id + t); this.#begin(p, t, m);
     };
-    const ask = (q) => {
-      const T = this.trips[q], x = this.cell(p, q), area = T.areas[0] === T.from.name ? '' : ` in ${T.areas[0]}`;
-      const chips = h('div.chips', {}, KNOWS.map((text, k) => h(`button.chip${x.knows === k ? '.on' : ''}`, { type: 'button', 'data-knows': `${q}${k}`, onclick: (e) => { x.knows = k; for (const b of chips.children) b.classList.toggle('on', b === e.currentTarget); this.save(p.id + q); go(); } }, text)));
-      return [h('p.say', {}, `Do you know the way from ${T.from.name}${area} to ${T.to.name} in ${T.areas[1]}?`), chips];
-    };
-    this.#show('before', [h('h1', {}, `${p.id}, trip ${t}: ${WAY[m]}`), this.now() < rest && !p.trial ? h('p', { id: 'rest' }, h('b', {}, `First a break until ${clockTime(rest)}. `), 'Talk about something else.') : null, dark,
-      open.length ? h('p', {}, 'Ask:') : null, ...open.flatMap(ask), out, act(button('Back', () => this.home(p), { quiet: true, id: 'back' }))]);
-    go();
+    this.#show('ready', [h('h1', {}, `${p.id}, trip ${t}: ${WAY[m]}`),
+      old ? h('p', { id: 'knows-it' }, h('b', {}, `Take somebody else for ${p.id}. `), 'This person would answer from an old memory.') : null, old ? act(button('Somebody else is here', () => { this.#wipe(p); this.before(p, t, m); }, { main: true, id: 'other' })) : null,
+      this.now() < rest && !p.trial ? h('p', { id: 'rest' }, h('b', {}, `First a break until ${clockTime(rest)}. `), 'Talk about something else.') : null, dark,
+      p.trial ? null : h('p', {}, 'Say:'), h('p.say', {}, `You have two minutes to learn the way from ${T.from.name} to ${T.to.name}, so that you could ride it without a map. Use all the time. It stops by itself.`),
+      p.trial ? null : h('p', {}, 'Then give them the phone. Do not help.'),
+      h('div.act.stick', {}, button('Start the two minutes', start, { main: !old, id: 'start' })), act(button('Back', back, { quiet: true, id: 'back' }))]);
   }
   #flat(p) { // no clock and no note: nobody has seen anything yet
     this.#show('flat', [h('h1', {}, 'The street does not open'), h('p', {}, 'This page cannot draw the 3D street just now. Do not start the test. Close other apps and tabs, then close this page and open it again. All answers are kept.'), act(button('Back', () => this.home(p), { main: true, id: 'back' }))]);
@@ -211,12 +233,17 @@ export class Kit {
     const end = () => {
       this.clock.stop(); this.clock.over = true; this.lesson?.quit(); awake(false);
       c.learned = this.now(); this.save(p.id + t);
-      this.#show('back', [h('div.score', {}, tick(true), h('p.big', {}, 'Time is up.')), h('p.say', {}, 'Please give the phone back.'), act(button('I have the phone back', () => this.home(p), { id: 'next' }))]);
+      this.#show('back', [h('div.score', {}, tick(true), h('p.big', {}, 'Time is up.')), ...(p.trial ? this.#mine(p) : [h('p.say', {}, 'Please give the phone back.'), act(button('I have the phone back', () => this.home(p), { id: 'next' }))])]);
     };
     const timer = setInterval(() => { for (const el of document.querySelectorAll('.left')) el.textContent = text(); if (!left()) end(); }, 200);
     this.clock = { left, text, end, stop: () => clearInterval(timer), over: false };
     awake(true); this.#clean();
     if (m === 'heart') this.#heart(p, t); else this.#map(p, t);
+  }
+  #mine(p) { // P0 has nobody to give the phone to: each step leads to the next one
+    const [t, m] = p.plan.find(([q]) => !this.cell(p, q).learned) || [];
+    return t ? [h('p', {}, `Next is trip ${t}, with a ${WAY[m].toLowerCase()}. P0 does not need the break of five minutes.`), act(button(`Go on with trip ${t}`, () => this.before(p, t, m), { main: true, id: 'next' }))]
+      : [h('p', {}, 'That was day one. P0 does not count, so you can try day two now: nine street pictures for each trip.'), act(button('Try day two now', () => this.test(p, p.plan[0][0]), { main: true, id: 'next' }), button('Later', () => this.home(p), { quiet: true, id: 'later' }))];
   }
   async #heart(p, t, steps) {
     const { app, clock } = this, T = this.trips[t], c = this.cell(p, t), stage = app.street(); if (!stage) { clock.end(); return; }
@@ -250,30 +277,35 @@ export class Kit {
   // --- the next day
   test(p, t, anyway = false) {
     const c = this.cell(p, t), pts = this.points(t), hours = (this.now() - c.learned) / HOUR;
-    if (!p.trial && hours < RULE.hours[0] && !anyway) { this.#show('early', [h('h1', {}, 'Too early'), h('p', {}, `${p.id} learned this trip ${hours < 1 ? 'less than an hour' : `${Math.round(hours)} hours`} ago. Test from ${when(c.learned + RULE.hours[0] * HOUR)}. A test on the same day says nothing about tomorrow.`), act(button('Back', () => this.home(p), { main: true, id: 'back' }), button('Test now anyway', () => this.test(p, t, true), { quiet: true, id: 'anyway' }))]); return; }
+    if (!p.trial && this.now() < this.#from(p, t) && !anyway) { this.#show('early', [h('h1', {}, 'Too early'), h('p', {}, `${p.id} learned this trip ${hours < 1 ? 'less than an hour' : `${Math.round(hours)} hours`} ago. Test from ${when(this.#from(p, t))}. A test on the same day says nothing about tomorrow.`), act(button('Back', () => this.home(p), { main: true, id: 'back' }), button('Test now anyway', () => this.test(p, t, true), { quiet: true, id: 'anyway' }))]); return; }
     if (c.sure === undefined) { this.#sure(p, t); return; }
     const i = pts.findIndex((q) => c.answers[q.n] === undefined);
     if (i < 0) this.#last(p, t); else this.#ask(p, t, i);
   }
   #sure(p, t) {
     const T = this.trips[t], c = this.cell(p, t);
-    this.#show('sure', [h('h1', {}, `${p.id}, trip ${t}`), h('p', {}, 'Ask:'), h('p.say', {}, `Yesterday you learned the way from ${T.from.name} to ${T.to.name}. How sure are you that you could ride it now, without a map? 0 is not at all, 10 is completely.`),
-      h('div.chips.tight', {}, [...Array(11).keys()].map((v) => h('button.chip', { type: 'button', 'data-sure': v, onclick: () => { c.sure = v; this.save(p.id + t); this.test(p, t, true); } }, v))), act(button('Back', () => this.home(p), { quiet: true, id: 'back' }))]);
+    this.#show('sure', [h('h1', {}, `${p.id}, trip ${t}`), p.trial ? null : h('p', {}, 'Ask:'), h('p.say', {}, `${p.trial ? 'You' : 'Yesterday you'} learned the way from ${T.from.name} to ${T.to.name}. How sure are you that you could ride it now, without a map? 0 is not at all, 10 is completely.`),
+      chips([...Array(11).keys()].map((v) => h('button.chip', { type: 'button', 'data-sure': v, onclick: () => { c.sure = v; this.save(p.id + t); this.test(p, t, true); } }, v)), true), act(button('Back', () => this.home(p), { quiet: true, id: 'back' }))]);
   }
   #ask(p, t, i) {
     const T = this.trips[t], c = this.cell(p, t), pts = this.points(t), q = pts[i], has = (w) => T.points.some((x) => x.answer === w);
-    const words = ['left', 'straight', 'right', ...['up', 'below', 'back'].filter(has), 'does not know'], copy = button('Copy the link', async () => { try { await navigator.clipboard.writeText(q.link); copy.textContent = 'Copied'; } catch { copy.textContent = 'Press and hold the picture button to copy'; } }, { quiet: true, id: 'copy' });
+    const words = ['left', 'straight', 'right', ...['up', 'below', 'back'].filter(has), 'does not know'], copy = copier('Copy the link', q.link, 'Press and hold the picture button to copy', { quiet: true, id: 'copy' });
     this.#show('ask', [h('h1', {}, `${p.id}, trip ${t}: ${i + 1} of ${pts.length}`), i ? null : h('p', {}, `From ${T.from.name} to ${T.to.name}. Show the pictures in this order.`),
-      act(h('a.main', { href: q.link, target: '_blank', rel: 'noopener noreferrer', id: 'picture' }, 'Open the picture'), copy), h('p', {}, 'Ask:'), h('p.say', {}, 'You ride this way. What do you do here?'),
-      h('div.chips', {}, words.map((w) => h(`button.chip${c.answers[q.n] === w ? '.on' : ''}`, { type: 'button', 'data-w': w, onclick: () => { c.answers[q.n] = w; this.save(p.id + t); if (i + 1 < pts.length) this.#ask(p, t, i + 1); else this.#last(p, t); } }, w))),
+      act(h('a.main', { href: q.link, target: '_blank', rel: 'noopener noreferrer', id: 'picture' }, 'Open the picture'), copy), p.trial ? null : h('p', {}, 'Ask:'), h('p.say', {}, 'You ride this way. What do you do here?'),
+      chips(words.map((w) => h(`button.chip${c.answers[q.n] === w ? '.on' : ''}`, { type: 'button', 'data-w': w, onclick: () => { c.answers[q.n] = w; this.save(p.id + t); if (i + 1 < pts.length) this.#ask(p, t, i + 1); else this.#last(p, t); } }, w))),
       h('p.small', {}, 'If there is a small map with the picture, hide it first. Do not say if the answer is right.'), act(button(i ? 'Back to the picture before' : 'Back', () => (i ? this.#ask(p, t, i - 1) : this.home(p)), { quiet: true, id: 'back' }))]);
   }
   #last(p, t) {
     const c = this.cell(p, t), note = h('textarea', { rows: 3, id: 'note', 'aria-label': 'What the person saw' }), n = this.points(t).length; note.value = c.note || '';
-    const other = p.plan.map(([q]) => q).find((q) => q !== t), both = Boolean(this.cell(p, other).tested);
-    this.#show('last', [h('h1', {}, `${p.id}, trip ${t}: one last question`), h('p', {}, 'Ask:'), h('p.say', {}, 'What did you see in your head when you answered?'), note, h('p.small', {}, 'Also write it down if they looked at this trip on a map since yesterday.'),
-      both ? h('p', {}, 'Now say that this was a test of two ways to prepare, and thank them.') : null,
-      act(button('Save', () => { Object.assign(c, { note: note.value.trim().slice(0, 600), tested: this.now() }); this.save(p.id + t); this.home(p); }, { main: true, id: 'finish' }), button('Back to the picture before', () => this.#ask(p, t, n - 1), { quiet: true, id: 'back' }))]);
+    const other = p.plan.map(([q]) => q).find((q) => q !== t), both = Boolean(this.cell(p, other).tested), on = !both && Boolean(this.cell(p, other).learned);
+    this.#show('last', [h('h1', {}, `${p.id}, trip ${t}: one last question`), ...(p.trial ? [h('p.say', {}, 'What was unclear, slow or wrong until here?'), note]
+        : [h('p', {}, 'Ask:'), h('p.say', {}, 'What did you see in your head when you answered?'), note, h('p.small', {}, 'Also write it down if they looked at this trip on a map since yesterday.')]),
+      both && !p.trial ? h('p', {}, 'Now say that this was a test of two ways to prepare, and thank them.') : null,
+      act(button(on ? `Save and go on with trip ${other}` : 'Save', () => { Object.assign(c, { note: note.value.trim().slice(0, 600), tested: this.now() }); this.save(p.id + t); if (on) this.test(p, other); else if (p.trial && this.#empty(this.five[0])) this.#people(p); else this.home(p); }, { main: true, id: 'finish' }), button('Back to the picture before', () => this.#ask(p, t, n - 1), { quiet: true, id: 'back' }))]);
+  }
+  #people(p) { // after P0, the next step is not on this page
+    this.#show('people', [h('h1', {}, 'P0 is done'), h('p', {}, 'Now find five people who do not ride every week in Basavanagudi, Richmond Town, Shivajinagar or Indiranagar. You can send them this:'), h('p.say', {}, INVITE),
+      act(copier('Copy the message', INVITE, 'Press and hold the text to copy it', { main: true, id: 'copy-invite' }), button('Back to the list', () => this.home(p), { id: 'next' }))]);
   }
   see(p, t, m) {
     const c = this.cell(p, t);
@@ -281,10 +313,10 @@ export class Kit {
   }
 
   csv() {
-    const iso = (v) => (v ? new Date(v).toISOString() : ''), head = ['person', 'trip', 'way', 'point', 'place', 'type', 'answer', 'given', 'right', 'wrong_in_lesson', 'sure', 'knew_the_way', 'rounds', 'starts', 'hours_after', 'learned_at', 'tested_at', 'fps', 'saw'];
+    const iso = (v) => (v ? new Date(v).toISOString() : ''), head = ['person', 'trip', 'way', 'point', 'place', 'type', 'answer', 'given', 'right', 'wrong_in_lesson', 'sure', 'knew_the_way', 'rounds', 'starts', 'hours_after', 'learned_at', 'tested_at', 'fps', 'screen', 'saw'];
     const rows = PEOPLE.flatMap((p) => p.plan.flatMap(([t, m]) => {
       const c = this.cell(p, t), turns = this.trips[t].points.filter((q) => q.type === 'turn');
-      return this.points(t).filter((q) => c.answers?.[q.n] !== undefined).map((q) => [p.id, t, m, q.n, q.place, q.type, q.answer, c.answers[q.n], Number(c.answers[q.n] === q.answer), m === 'heart' && q.type === 'turn' ? Number((c.missed || []).includes(turns.findIndex((x) => x.n === q.n))) : '', c.sure ?? '', KNOWS[c.knows] ?? '', m === 'heart' ? c.rounds ?? 0 : '', c.starts ?? '', c.tested ? ((c.tested - c.learned) / HOUR).toFixed(1) : '', iso(c.learned), iso(c.tested), c.shown ? Math.round(c.frames / c.shown) : '', c.note || '']);
+      return this.points(t).filter((q) => c.answers?.[q.n] !== undefined).map((q) => [p.id, t, m, q.n, q.place, q.type, q.answer, c.answers[q.n], Number(c.answers[q.n] === q.answer), m === 'heart' && q.type === 'turn' ? Number((c.missed || []).includes(turns.findIndex((x) => x.n === q.n))) : '', c.sure ?? '', KNOWS[c.knows] ?? '', m === 'heart' ? c.rounds ?? 0 : '', c.starts ?? '', c.tested ? ((c.tested - c.learned) / HOUR).toFixed(1) : '', iso(c.learned), iso(c.tested), c.shown ? Math.round(c.frames / c.shown) : '', c.screen || '', c.note || '']);
     }));
     const url = URL.createObjectURL(new Blob([toCsv([head, ...rows])], { type: 'text/csv' })), a = h('a', { href: url, download: 'by-heart-24h.csv' });
     document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 20000);

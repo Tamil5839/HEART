@@ -68,7 +68,7 @@ export class Lesson {
     this.voiceButton = h('button.round', { type: 'button', 'aria-label': 'Voice', onclick: () => { this.voice.on = !this.voice.on; this.#voiceIcon(); if (this.voice.on) this.voice.say(this.line.textContent); } });
     this.#voiceIcon();
     this.root.append(
-      h('div.top', {}, h('button.round', { type: 'button', 'aria-label': 'Close', onclick: () => this.quit() }, icon('close')), h('div.progress', {}, this.title, h('div.dots', {}, this.dots), this.clock), this.voiceButton),
+      h('div.top', {}, h('button.round', { type: 'button', 'aria-label': 'Close', onclick: () => this.quit() }, icon('close')), h('div.progress', {}, this.title, h(`div.dots${n > 6 ? '.many' : ''}`, {}, this.dots), this.clock), this.voiceButton),
       h('div.strip', {}, this.line, this.sub, this.extra),
     );
     if (!n) return;
